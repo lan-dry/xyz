@@ -19,12 +19,12 @@ const SCENARIOS = [
   {
     id: "routine",
     label: "Routine",
-    description: "Within limit — expect auto-allow.",
+    description: "Within limit. Expect auto-allow.",
   },
   {
     id: "held",
     label: "Held",
-    description: "Above limit — expect hold for approval.",
+    description: "Above limit. Expect hold for approval.",
   },
   {
     id: "override",
@@ -34,12 +34,20 @@ const SCENARIOS = [
   {
     id: "altered_payment",
     label: "Altered payment",
-    description: "Anomaly signal: amount changed after approval.",
+    description:
+      "Allowed at 1,200,000, then a higher amount (9,000,000) at confirm. Refused by the decision-token check (not a policy rule stop).",
   },
   {
     id: "split_payment",
     label: "Split payment",
-    description: "One transfer split across two demo accounts.",
+    description:
+      "Split across demo accounts. Hold counts only activity reported to Aegis.",
+  },
+  {
+    id: "sanctions_hit",
+    label: "Sanctions hit",
+    description:
+      "Hard stop. Only Head of Compliance can release with a documented reason.",
   },
 ] as const;
 
@@ -183,9 +191,10 @@ export default function TestEventsPage() {
           style={{
             marginTop: "1.25rem",
             padding: "1rem",
-            border: "1px solid var(--border, #d5ddd8)",
+            border: "1px solid var(--console-border)",
             borderRadius: 10,
-            background: "var(--surface, #f7f9f8)",
+            background: "var(--console-surface)",
+            color: "var(--console-fg)",
           }}
         >
           <p style={{ margin: 0 }}>
@@ -234,11 +243,33 @@ export default function TestEventsPage() {
               Event and response JSON
             </summary>
             <h3 style={{ fontSize: 13, marginTop: "0.75rem" }}>Event</h3>
-            <pre style={{ overflow: "auto", fontSize: 12 }}>
+            <pre
+              style={{
+                overflow: "auto",
+                fontSize: 12,
+                margin: 0,
+                padding: "0.75rem",
+                borderRadius: 8,
+                border: "1px solid var(--console-border)",
+                background: "var(--console-bg)",
+                color: "var(--console-fg)",
+              }}
+            >
               {JSON.stringify(send.data.event, null, 2)}
             </pre>
             <h3 style={{ fontSize: 13 }}>Response</h3>
-            <pre style={{ overflow: "auto", fontSize: 12 }}>
+            <pre
+              style={{
+                overflow: "auto",
+                fontSize: 12,
+                margin: 0,
+                padding: "0.75rem",
+                borderRadius: 8,
+                border: "1px solid var(--console-border)",
+                background: "var(--console-bg)",
+                color: "var(--console-fg)",
+              }}
+            >
               {JSON.stringify(send.data.response, null, 2)}
             </pre>
           </details>

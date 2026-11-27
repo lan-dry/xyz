@@ -20,7 +20,6 @@ export function OrgDisplay({
   organization: ConsoleOrganization;
   organizations: ConsoleOrganization[];
 }) {
-  const canSwitch = organizations.length > 1;
   const [open, setOpen] = useState(false);
   const [switching, setSwitching] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -37,16 +36,22 @@ export function OrgDisplay({
         "/organization/plan-usage",
       ),
   });
+  const meQuery = useQuery({
+    queryKey: ["id", "me"],
+    queryFn: () => idApi<MeResponse>("/auth/me"),
+    staleTime: 60_000,
+  });
+  const allowSelfServeCreate =
+    meQuery.data?.capabilities?.allow_self_serve_org_create === true;
   const planLabel = hidePlan ? undefined : planQuery.data?.plan_usage.display_name;
 
   useEffect(() => {
-    if (!canSwitch) return;
     function onClick(e: MouseEvent) {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     }
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
-  }, [canSwitch]);
+  }, []);
 
   async function switchOrg(orgId: string) {
     if (orgId === organization.organization_id || switching) return;
@@ -73,19 +78,19 @@ export function OrgDisplay({
       <div className={styles.relative} ref={rootRef}>
         <button
           type="button"
-          className={`${styles.orgBtn} ${canSwitch ? styles.orgBtnInteractive : ""}`}
-          onClick={() => canSwitch && setOpen((v) => !v)}
-          aria-expanded={canSwitch ? open : undefined}
-          aria-haspopup={canSwitch ? "listbox" : undefined}
-          disabled={!canSwitch || switching}
-          title={canSwitch ? "Switch organization" : organization.name}
+          className={`${styles.orgBtn} ${styles.orgBtnInteractive}`}
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          disabled={switching}
+          title="Switch organization or create a new one"
         >
           <span className={styles.orgName}>
             {switching ? "Switching…" : organization.name}
           </span>
-          {canSwitch ? <ChevronDown size={14} aria-hidden /> : null}
+          <ChevronDown size={14} aria-hidden />
         </button>
-        {canSwitch && open ? (
+        {open ? (
           <div className={styles.menu} role="listbox" aria-label="Organizations">
             {organizations.map((org) => (
               <button
@@ -109,6 +114,18 @@ export function OrgDisplay({
                 ) : null}
               </button>
             ))}
+            {allowSelfServeCreate ? (
+              <>
+                <div className={styles.menuDivider} role="separator" />
+                <Link
+                  href="/create-organization"
+                  className={styles.menuLink}
+                  onClick={() => setOpen(false)}
+                >
+                  Create organization
+                </Link>
+              </>
+            ) : null}
           </div>
         ) : null}
       </div>

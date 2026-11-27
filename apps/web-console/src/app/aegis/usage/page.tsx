@@ -11,6 +11,7 @@ import {
 } from "@/components/console/console-ui";
 import { consoleApi } from "@/lib/api";
 import { formatConsoleDate } from "@/lib/format-display";
+import { useSandboxStatus } from "@/lib/tenant-copy";
 
 type PlanUsage = {
   plan: string;
@@ -79,13 +80,32 @@ function Meter({
   );
 }
 
+function calendarMonthBounds(now = new Date()): { start: Date; end: Date } {
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
+  return { start, end };
+}
+
 export default function UsagePage() {
   const query = useQuery({
     queryKey: ["console", "plan-usage", "usage-page"],
     queryFn: () => consoleApi<{ plan_usage: PlanUsage }>("/organization/plan-usage"),
   });
+  const sandbox = useSandboxStatus();
 
   const usage = query.data?.plan_usage;
+  const month = calendarMonthBounds();
+  const periodStart = usage?.current_period_start
+    ? formatConsoleDate(usage.current_period_start)
+    : formatConsoleDate(month.start.toISOString());
+  const periodEnd = usage?.current_period_end
+    ? formatConsoleDate(usage.current_period_end)
+    : formatConsoleDate(month.end.toISOString());
+  const periodNote =
+    !usage?.current_period_start && !usage?.current_period_end
+      ? " (calendar month; no billing period on this plan)"
+      : "";
+  const daysLeft = sandbox.data?.is_sandbox ? sandbox.data.days_remaining : null;
 
   return (
     <ConsolePage>
@@ -109,16 +129,21 @@ export default function UsagePage() {
               ({usage.plan})
             </span>
           </p>
-          <p className={ui.muted} style={{ margin: "0 0 1.25rem", fontSize: "0.8125rem" }}>
-            Period:{" "}
-            {usage.current_period_start
-              ? formatConsoleDate(usage.current_period_start)
-              : "—"}{" "}
-            →{" "}
-            {usage.current_period_end
-              ? formatConsoleDate(usage.current_period_end)
-              : "—"}
+          <p className={ui.muted} style={{ margin: "0 0 0.5rem", fontSize: "0.8125rem" }}>
+            Period: {periodStart} → {periodEnd}
+            {periodNote}
           </p>
+          {daysLeft != null ? (
+            <p className={ui.muted} style={{ margin: "0 0 1.25rem", fontSize: "0.8125rem" }}>
+              Sandbox days remaining:{" "}
+              <strong style={{ color: "var(--console-fg)" }}>{daysLeft}</strong>
+              {sandbox.data?.sandbox_expires_at
+                ? ` (expires ${formatConsoleDate(sandbox.data.sandbox_expires_at)})`
+                : ""}
+            </p>
+          ) : (
+            <div style={{ marginBottom: "1.25rem" }} />
+          )}
           <Meter
             label="Events this month"
             used={usage.usage.events_this_month}

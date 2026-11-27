@@ -76,7 +76,7 @@ const REAL: TenantCopy = {
   home_empty_action: "Open live feed",
   live_empty_title: "Live feed is empty",
   live_empty_body:
-    "New sealed cases appear here as they arrive. This is a record of what happened — not a chat.",
+    "New sealed cases appear here as they arrive. This is a record of what happened, not a chat.",
   live_empty_action: "Open get started",
   cases_empty_title: "No cases yet",
   cases_empty_body:
@@ -98,7 +98,7 @@ const REAL: TenantCopy = {
   exports_empty_action: "Prepare an export",
   members_empty_title: "Invite your first colleague",
   members_empty_body:
-    "Invite people by email. They create an account when they accept — no prior login required.",
+    "Invite people by email. They create an account when they accept. No prior login required.",
   members_empty_action: "Invite a colleague",
   tooltip_live_feed: "Shows sealed cases as they arrive.",
   tooltip_approve: "Records your decision on this held case.",

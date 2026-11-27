@@ -29,7 +29,7 @@ export const SANDBOX_INVITE_ROLE_OPTIONS: InviteRoleOption[] = [
   {
     value: "admin",
     label: "Admin",
-    hint: "Full access — settings, keys, invites, approvals.",
+    hint: "Full access: settings, keys, invites, approvals.",
   },
   {
     value: "approver",
@@ -39,7 +39,7 @@ export const SANDBOX_INVITE_ROLE_OPTIONS: InviteRoleOption[] = [
   {
     value: "auditor",
     label: "Auditor",
-    hint: "Read-only — view cases and download evidence.",
+    hint: "Read-only: view cases and download evidence.",
   },
 ];
 

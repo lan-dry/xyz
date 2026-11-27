@@ -8,9 +8,19 @@ import { useQuery } from "@tanstack/react-query";
 import { PasswordField } from "@/components/auth/password-field";
 import { PlatformAuthAside } from "@/components/auth/platform-auth-aside";
 import { idApi } from "../../lib/id-api";
+import { MARKETING_URL } from "@/lib/site-urls";
 import type { MeResponse } from "../../lib/types";
 
 import styles from "../login/login.module.css";
+
+function selfServeSignupEnabled(): boolean {
+  const preferred =
+    process.env.NEXT_PUBLIC_ALLOW_SELF_SERVE_SANDBOX_ORG?.trim().toLowerCase();
+  const legacy =
+    process.env.NEXT_PUBLIC_ALLOW_SELF_SERVE_REAL_ORG?.trim().toLowerCase();
+  const v = preferred || legacy;
+  return v === "1" || v === "true" || v === "yes";
+}
 
 export default function SignupPage() {
   return (
@@ -39,6 +49,8 @@ function SignupForm() {
   const [orgName, setOrgName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const allowSelfServe = selfServeSignupEnabled();
+  const requestAccessUrl = `${MARKETING_URL.replace(/\/$/, "")}/request-access`;
 
   const session = useQuery({
     queryKey: ["id", "me"],
@@ -82,17 +94,47 @@ function SignupForm() {
     }
   }
 
+  if (!allowSelfServe) {
+    return (
+      <div className={styles.shell}>
+        <PlatformAuthAside
+          title="Request a sandbox"
+          description="Self-serve signup is off. Use the access request form, or accept an invite from your admin."
+        />
+        <div className={styles.formPanel}>
+          <div className={styles.card}>
+            <h2>Organisation signup is closed</h2>
+            <p className={styles.cardSub}>
+              New sandboxes need Ops approval. Production organisations are created by
+              Salanor Ops.
+            </p>
+            <p style={{ margin: "1rem 0" }}>
+              <a className={styles.submit} href={requestAccessUrl}>
+                Request a sandbox
+              </a>
+            </p>
+            <p className={styles.footer}>
+              Already have an account? <Link href="/login">Sign in</Link>
+              {" · "}
+              Have an invite? Open the invite link after you sign in.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.shell}>
       <PlatformAuthAside
         title="Start with Aegis"
-        description="Create your organization, invite your team, and record signed AI activity from day one."
+        description="Creates a sandbox organisation (synthetic data, quotas, expiry). Not a production tenant."
       />
       <div className={styles.formPanel}>
         <div className={styles.card}>
-          <h2>Create account</h2>
+          <h2>Create sandbox account</h2>
           <p className={styles.cardSub}>
-            You become the org admin. Password at least 10 characters. We email a
+            You become the sandbox admin. Password at least 10 characters. We email a
             verification link before console access.
           </p>
           {fromOauth && email ? (
@@ -135,7 +177,7 @@ function SignupForm() {
             />
             {error ? <p className={styles.error}>{error}</p> : null}
             <button type="submit" className={styles.submit} disabled={loading}>
-              {loading ? "Creating…" : "Create organization"}
+              {loading ? "Creating…" : "Create sandbox"}
             </button>
           </form>
           <p className={styles.footer}>

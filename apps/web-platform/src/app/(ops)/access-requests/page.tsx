@@ -1,8 +1,12 @@
 "use client";
 
+import { Inbox } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { OpsPage, PageHeader, ui } from "@/components/ops-ui/ops-ui";
+
+import { OpsShell } from "@/components/ops-shell";
+import { EmptyStatePanel, ui } from "@/components/ops-ui/ops-ui";
+import { usePlatformSession } from "@/hooks/use-platform-session";
 import { platformApi } from "@/lib/platform-api";
 
 type AccessRequest = {
@@ -34,6 +38,7 @@ type RejectResult = {
 };
 
 export default function AccessRequestsPage() {
+  const { email, logout } = usePlatformSession();
   const qc = useQueryClient();
   const [actionNote, setActionNote] = useState<string | null>(null);
   const [lastInviteUrl, setLastInviteUrl] = useState<string | null>(null);
@@ -51,9 +56,7 @@ export default function AccessRequestsPage() {
     onSuccess: (data) => {
       void qc.invalidateQueries({ queryKey: ["ops", "access-requests"] });
       setActionNote(data.message ?? "Sandbox created.");
-      setLastInviteUrl(
-        data.email_delivered ? null : (data.invite_url ?? null),
-      );
+      setLastInviteUrl(data.email_delivered ? null : (data.invite_url ?? null));
     },
     onError: (err: Error) => {
       setActionNote(err.message || "Approve failed.");
@@ -79,12 +82,15 @@ export default function AccessRequestsPage() {
     },
   });
 
+  const requests = list.data?.requests ?? [];
+
   return (
-    <OpsPage>
-      <PageHeader
-        title="Access requests"
-        subtitle="People who asked for a sandbox. Approve creates the organisation and emails an invite; reject sends a polite close."
-      />
+    <OpsShell
+      title="Access requests"
+      subtitle="People who asked for a sandbox. Approve creates the organisation and emails an invite; reject sends a polite close."
+      staffEmail={email}
+      onLogout={logout}
+    >
       {actionNote ? (
         <div
           role="status"
@@ -109,49 +115,64 @@ export default function AccessRequestsPage() {
           ) : null}
         </div>
       ) : null}
-      <div className={ui.tableWrap}>
-        <table className={ui.table}>
-          <thead>
-            <tr>
-              <th>Email</th>
-              <th>Company</th>
-              <th>Role</th>
-              <th>Country</th>
-              <th>Use case</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {(list.data?.requests ?? []).map((r) => (
-              <tr key={r.request_id}>
-                <td>{r.work_email}</td>
-                <td>{r.company}</td>
-                <td>{r.role_title}</td>
-                <td>{r.country}</td>
-                <td style={{ maxWidth: 280 }}>{r.use_case}</td>
-                <td style={{ display: "flex", gap: "0.5rem" }}>
-                  <button
-                    type="button"
-                    className={`${ui.btn} ${ui.btnPrimary}`}
-                    disabled={approve.isPending || reject.isPending}
-                    onClick={() => approve.mutate(r.request_id)}
-                  >
-                    Approve
-                  </button>
-                  <button
-                    type="button"
-                    className={`${ui.btn} ${ui.btnSecondary}`}
-                    disabled={approve.isPending || reject.isPending}
-                    onClick={() => reject.mutate(r.request_id)}
-                  >
-                    Reject
-                  </button>
-                </td>
+
+      {list.isLoading ? (
+        <p className={ui.loading}>Loading access requests…</p>
+      ) : list.isError ? (
+        <p role="alert" className={ui.loading} style={{ color: "#b42318" }}>
+          {(list.error as Error)?.message || "Could not load access requests."}
+        </p>
+      ) : requests.length === 0 ? (
+        <EmptyStatePanel
+          icon={Inbox}
+          title="No pending access requests"
+          description="When someone submits /request-access, they show up here for approve or reject."
+        />
+      ) : (
+        <div className={ui.tableWrap}>
+          <table className={ui.table}>
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Company</th>
+                <th>Role</th>
+                <th>Country</th>
+                <th>Use case</th>
+                <th>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </OpsPage>
+            </thead>
+            <tbody>
+              {requests.map((r) => (
+                <tr key={r.request_id}>
+                  <td>{r.work_email}</td>
+                  <td>{r.company}</td>
+                  <td>{r.role_title}</td>
+                  <td>{r.country}</td>
+                  <td style={{ maxWidth: 280 }}>{r.use_case}</td>
+                  <td style={{ display: "flex", gap: "0.5rem" }}>
+                    <button
+                      type="button"
+                      className={`${ui.btn} ${ui.btnPrimary}`}
+                      disabled={approve.isPending || reject.isPending}
+                      onClick={() => approve.mutate(r.request_id)}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      className={`${ui.btn} ${ui.btnSecondary}`}
+                      disabled={approve.isPending || reject.isPending}
+                      onClick={() => reject.mutate(r.request_id)}
+                    >
+                      Reject
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </OpsShell>
   );
 }

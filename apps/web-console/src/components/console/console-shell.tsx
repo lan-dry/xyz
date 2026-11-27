@@ -127,6 +127,18 @@ export function ConsoleShell({
     return () => window.removeEventListener("salanor:console-environment", onEnv);
   }, []);
 
+  // Sandbox orgs only write to the sandbox ledger. Force that view so Live feed /
+  // Approvals / cases are not empty while Env is stuck on Production.
+  useEffect(() => {
+    if (!sandbox) return;
+    if (environment === "sandbox") return;
+    setEnvironment("sandbox");
+    persistConsoleEnvironment("sandbox");
+    window.dispatchEvent(
+      new CustomEvent("salanor:console-environment", { detail: "sandbox" }),
+    );
+  }, [sandbox, environment]);
+
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const key = e.key?.toLowerCase();
@@ -283,12 +295,13 @@ export function ConsoleShell({
         <header className={shell.topBar}>
           <div className={shell.topBarLeft}>
             <OrgDisplay organization={organization} organizations={organizations} />
-            {product === "aegis" && !bankDemo ? (
+            {product === "aegis" && !bankDemo && !sandbox ? (
               <label className={shell.envSwitcher}>
-                <span className={shell.envLabel}>Env</span>
+                <span className={shell.envLabel}>Ledger</span>
                 <select
                   className={ui.select}
-                  aria-label="Environment"
+                  aria-label="Ledger lane"
+                  title="Live vs test ledger for this organisation (not the free sandbox trial)"
                   value={environment}
                   onChange={(e) => {
                     const next = e.target.value as ConsoleEnvironment;

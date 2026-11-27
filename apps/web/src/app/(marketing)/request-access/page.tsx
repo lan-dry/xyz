@@ -48,30 +48,31 @@ export default function RequestAccessPage() {
     <div className="mx-auto max-w-xl px-4 py-12">
       <h1 className="text-3xl font-semibold text-ink">Request access</h1>
       <p className="mt-4 text-ink/90">
-        Work email, company, role, and what you want to try. After approval we create a sandbox and
-        send an admin invite. Synthetic data only.
+        All fields are required. After approval we create a sandbox and send an admin invite.
+        Synthetic data only. Personal email domains such as Gmail are not accepted.
       </p>
       <form className="mt-8 space-y-4" onSubmit={onSubmit}>
         <input className="hidden" name="website" tabIndex={-1} autoComplete="off" aria-hidden />
         <label className="block text-sm">
-          Work email
+          Work email <span aria-hidden="true">*</span>
           <input name="work_email" type="email" required className="mt-1 w-full rounded border border-ink/20 px-3 py-2" />
         </label>
         <label className="block text-sm">
-          Company
+          Company <span aria-hidden="true">*</span>
           <input name="company" required className="mt-1 w-full rounded border border-ink/20 px-3 py-2" />
         </label>
         <label className="block text-sm">
-          Role
+          Role <span aria-hidden="true">*</span>
           <input name="role" required className="mt-1 w-full rounded border border-ink/20 px-3 py-2" />
         </label>
         <label className="block text-sm">
-          Country
+          Country <span aria-hidden="true">*</span>
           <input name="country" required className="mt-1 w-full rounded border border-ink/20 px-3 py-2" />
         </label>
         <label className="block text-sm">
-          Use case
+          Use case <span aria-hidden="true">*</span>
           <textarea name="use_case" required minLength={8} rows={4} className="mt-1 w-full rounded border border-ink/20 px-3 py-2" />
+          <span className="mt-1 block text-xs text-ink/60">At least 8 characters.</span>
         </label>
         <button
           type="submit"

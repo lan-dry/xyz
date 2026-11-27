@@ -116,6 +116,13 @@ export type CaseSummaryMeta = {
   requester?: string | null;
   requester_email?: string | null;
   requester_officer_id?: string | null;
+  execution_refusal?: {
+    approved_amount: number | null;
+    attempted_amount: number | null;
+    currency: string | null;
+    component: string;
+    reason: string;
+  } | null;
 };
 
 function payloadRecord(payload: unknown): Record<string, unknown> | null {
@@ -240,6 +247,8 @@ function displayValue(field: string, value: unknown, currency: string | null): s
 /** Preferred order for the short "What data was seen" list. */
 export const DATA_SEEN_PRIMARY_ORDER = [
   "amount",
+  "approved_amount",
+  "attempted_amount",
   "currency",
   "product",
   "segment",
@@ -256,6 +265,8 @@ export const DATA_SEEN_PRIMARY_ORDER = [
   "beneficiary_account",
   "beneficiary_country",
   "new_beneficiary",
+  "refusal_component",
+  "refusal_reason",
   "aegis.segment_limit_name",
   "aegis.projected_daily_amount",
   "aegis.segment_daily_limit_rwf",
@@ -801,7 +812,27 @@ export function buildCaseStory(
         /(^|_)FRD-/.test(meta.summary?.decided_by_rule_id ?? ruleIds[0] ?? ""),
     });
   }
-  const dataSeen = collectDataSeen(bankAttributes, c.evaluationContext, c.dataTouched);
+  const refusal = meta.summary?.execution_refusal ?? null;
+  const attrsForSeen: Record<string, unknown> | null = (() => {
+    const base = bankAttributes ? { ...bankAttributes } : {};
+    if (refusal) {
+      if (refusal.approved_amount != null && base.approved_amount == null) {
+        base.approved_amount = refusal.approved_amount;
+      }
+      if (refusal.attempted_amount != null && base.attempted_amount == null) {
+        base.attempted_amount = refusal.attempted_amount;
+      }
+      if (refusal.currency && base.currency == null) base.currency = refusal.currency;
+      if (refusal.component && base.refusal_component == null) {
+        base.refusal_component = refusal.component;
+      }
+      if (refusal.reason && base.refusal_reason == null) {
+        base.refusal_reason = refusal.reason;
+      }
+    }
+    return Object.keys(base).length > 0 ? base : bankAttributes;
+  })();
+  const dataSeen = collectDataSeen(attrsForSeen, c.evaluationContext, c.dataTouched);
   const waitingForPerson =
     Boolean(meta.pendingApproval) ||
     (c.obligation && !c.approver && c.approvalDecision !== "rejected");
@@ -842,7 +873,14 @@ export function buildCaseStory(
 
   // Prefer the event task as the page title; fall back to a short narrative.
   let headline: string;
-  if (c.subject) {
+  if (refusal?.reason) {
+    headline = refusal.reason;
+    outcome = {
+      kind: "stop",
+      label: "Refused at execution",
+      chip: "Refused at execution",
+    };
+  } else if (c.subject) {
     headline = c.subject;
   } else if (bankDecision && !flagLine) {
     headline = bankDecision;
@@ -878,7 +916,9 @@ export function buildCaseStory(
     headline = `${action}${refBit}. ${outcome.label}.`;
   }
 
-  const listSentence = bankDecision && !c.subject
+  const listSentence = refusal?.reason
+    ? refusal.reason
+    : bankDecision && !c.subject
     ? bankDecision
     : c.subject
     ? waitingForPerson
@@ -912,7 +952,28 @@ export function buildCaseStory(
 
   // Do not repeat the page title (headline / bankDecision) in "Why was it allowed".
   let whyDetail: string;
-  if (noApprovalNeeded) {
+  if (refusal?.reason) {
+    const approved =
+      refusal.approved_amount != null
+        ? moneyFmt(refusal.approved_amount, refusal.currency ?? displayCurrency)
+        : null;
+    const attempted =
+      refusal.attempted_amount != null
+        ? moneyFmt(refusal.attempted_amount, refusal.currency ?? displayCurrency)
+        : null;
+    whyDetail = [
+      "Policy allowed the decision; execution was refused by the decision-token check.",
+      approved && attempted
+        ? `Approved amount ${approved}; attempted amount ${attempted}.`
+        : null,
+      refusal.component === "execution_token_check"
+        ? "Component: execution check against the decision token (not a policy rule stop)."
+        : `Component: ${refusal.component}.`,
+      contextLine.trim() || null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  } else if (noApprovalNeeded) {
     whyDetail = [noApprovalNeeded, contextLine.trim() || null]
       .filter(Boolean)
       .join(" ");

@@ -34,6 +34,22 @@
   color: var(--text-dim);
 }
 
+.requiredMark {
+  color: var(--teal-bright);
+  font-weight: 600;
+}
+
+.fieldHint {
+  display: block;
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.fieldHintWarn {
+  color: #f87171;
+}
+
 .input,
 .select,
 .textarea {

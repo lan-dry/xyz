@@ -45,6 +45,10 @@ export type MeResponse = {
   needs_onboarding?: boolean;
   needs_organization?: boolean;
   code?: string;
+  capabilities?: {
+    /** When false, Create organization is hidden and the API refuses. */
+    allow_self_serve_org_create?: boolean;
+  };
   impersonation?: ConsoleImpersonation | null;
 };
 
@@ -233,6 +237,14 @@ export type CaseSummary = {
   /** Synthetic history from the demo seed (intake times staggered across prior weeks). */
   demo_history?: boolean;
   created_at: string | null;
+  /** Decision-token confirm refusal (approved vs attempted amounts). */
+  execution_refusal?: {
+    approved_amount: number | null;
+    attempted_amount: number | null;
+    currency: string | null;
+    component: string;
+    reason: string;
+  } | null;
 };
 
 export type EvidenceGradeId = "G0" | "G1" | "G2" | "G3";

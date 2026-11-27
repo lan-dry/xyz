@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { PlatformAuthAside } from "@/components/auth/platform-auth-aside";
 import { idApi } from "@/lib/id-api";
+import { MARKETING_URL } from "@/lib/site-urls";
 import type { MeResponse } from "@/lib/types";
 
 import styles from "../login/login.module.css";
@@ -53,6 +54,8 @@ function CreateOrganizationForm() {
   });
 
   const suggestedSlug = useMemo(() => slugFromName(companyName), [companyName]);
+  const allowSelfServe =
+    meQuery.data?.capabilities?.allow_self_serve_org_create === true;
 
   useEffect(() => {
     if (!slugTouched && companyName) {
@@ -63,15 +66,46 @@ function CreateOrganizationForm() {
   useEffect(() => {
     if (meQuery.isError) {
       router.replace("/login?return=/create-organization");
-      return;
     }
-    if (meQuery.isSuccess && meQuery.data && !meQuery.data.needs_organization) {
-      router.replace("/aegis");
-    }
-  }, [meQuery.isError, meQuery.isSuccess, meQuery.data, router]);
+  }, [meQuery.isError, router]);
 
   if (meQuery.isPending) {
     return <CreateOrgFallback />;
+  }
+
+  const alreadyHasOrg = Boolean(meQuery.data && !meQuery.data.needs_organization);
+  const email = meQuery.data?.account.email ?? "";
+  const requestAccessUrl = `${MARKETING_URL.replace(/\/$/, "")}/request-access`;
+
+  if (!allowSelfServe) {
+    return (
+      <div className={styles.shell}>
+        <PlatformAuthAside
+          title="Organisation creation is closed"
+          description="Self-serve create is off. Request a sandbox, or ask Salanor Ops to provision your organisation."
+        />
+        <div className={styles.formPanel}>
+          <div className={styles.card}>
+            <h2>Request access instead</h2>
+            <p className={styles.cardSub}>
+              Signed in as <strong>{email}</strong>. New organisations need Ops approval.
+              Sandboxes come from the access request form; production organisations are
+              created by Salanor Ops.
+            </p>
+            <p style={{ margin: "1rem 0" }}>
+              <a className={styles.submit} href={requestAccessUrl}>
+                Request a sandbox
+              </a>
+            </p>
+            <p className={styles.footer}>
+              <a href="/aegis" className={styles.footerLink}>
+                Back to console
+              </a>
+            </p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -94,19 +128,22 @@ function CreateOrganizationForm() {
     }
   }
 
-  const email = meQuery.data?.account.email ?? "";
-
   return (
     <div className={styles.shell}>
       <PlatformAuthAside
-        title="Start your organization"
-        description="You no longer have access to a previous organization, or you never finished setup. Create a new company workspace to continue with Aegis."
+        title={alreadyHasOrg ? "Add another organisation" : "Start a sandbox organisation"}
+        description={
+          alreadyHasOrg
+            ? "Creates a disposable sandbox (synthetic data, quotas, expiry). Not a production organisation."
+            : "Creates a disposable sandbox workspace. Production organisations are created by Ops after approval."
+        }
       />
       <div className={styles.formPanel}>
         <div className={styles.card}>
-          <h2>Create organization</h2>
+          <h2>Create sandbox organisation</h2>
           <p className={styles.cardSub}>
-            Signed in as <strong>{email}</strong>. Name your company to open the console as admin.
+            Signed in as <strong>{email}</strong>. This is a sandbox only: synthetic data,
+            daily quotas, and a 30-day clock.
           </p>
           <form onSubmit={onSubmit}>
             <label className={styles.field}>
@@ -137,14 +174,22 @@ function CreateOrganizationForm() {
             </label>
             {error ? <p className={styles.error}>{error}</p> : null}
             <button type="submit" className={styles.submit} disabled={loading || !companyName.trim()}>
-              {loading ? "Creating…" : "Create organization"}
+              {loading ? "Creating…" : "Create sandbox"}
             </button>
           </form>
           <p className={styles.footer}>
-            Have an invite?{" "}
-            <a href="/login" className={styles.footerLink}>
-              Sign in and open your invite link
-            </a>
+            {alreadyHasOrg ? (
+              <a href="/aegis" className={styles.footerLink}>
+                Back to console
+              </a>
+            ) : (
+              <>
+                Have an invite?{" "}
+                <a href="/login" className={styles.footerLink}>
+                  Sign in and open your invite link
+                </a>
+              </>
+            )}
           </p>
         </div>
       </div>

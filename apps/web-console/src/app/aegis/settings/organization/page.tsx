@@ -43,6 +43,8 @@ function SandboxTypeCard({ isAdmin }: { isAdmin: boolean }) {
         banner: string | null;
         days_remaining: number | null;
         sandbox_expires_at: string | null;
+        can_enable_sandbox?: boolean;
+        sealed_evidence_count?: number;
       }>("/sandbox/status"),
   });
   const enable = useMutation({
@@ -97,11 +99,12 @@ function SandboxTypeCard({ isAdmin }: { isAdmin: boolean }) {
             </p>
           ) : (
             <p className={ui.muted} style={{ margin: "0 0 0.75rem", fontSize: "0.8125rem" }}>
-              Switching on sets a 30-day expiry, 5,000 events/day and 512 MB storage
-              quotas, and refuses real-looking customer data.
+              {statusQuery.data.can_enable_sandbox
+                ? "Switching on sets a 30-day expiry, 5,000 events/day and 512 MB storage quotas, and refuses real-looking customer data. Only empty organisations (no sealed receipts) or Ops can do this."
+                : "This organisation already has sealed receipts or ledger events, so it cannot become a sandbox. Ask Ops for a disposable sandbox, or request a new one."}
             </p>
           )}
-          {isAdmin && !isSandbox ? (
+          {isAdmin && !isSandbox && statusQuery.data.can_enable_sandbox !== false ? (
             <button
               type="button"
               className={`${ui.btn} ${ui.btnPrimary}`}
@@ -589,12 +592,13 @@ export default function OrganizationSettingsPage() {
         </section>
       </div>
 
-      {isAdmin ? (
+      {isAdmin && meQuery.data?.capabilities?.allow_self_serve_org_create === true ? (
         <section className={settings.settingCard}>
-          <h2>Create another organization</h2>
+          <h2>Create another sandbox organisation</h2>
           <p>
-            Add a separate org with its own ledger, policies, and API keys. You become
-            admin on the new org and can switch between orgs from the header.
+            Adds a disposable sandbox (synthetic data, quotas, expiry) with its own
+            ledger. You become admin and can switch from the header. Production
+            organisations are created by Salanor Ops.
           </p>
           <form
             className={settings.settingsForm}
@@ -620,14 +624,14 @@ export default function OrganizationSettingsPage() {
               <ErrorAlert message={(createOrg.error as Error).message} />
             ) : null}
             {createOrg.isSuccess ? (
-              <p className={ui.muted}>Organization created. Switched to the new org.</p>
+              <p className={ui.muted}>Sandbox created. Switched to the new org.</p>
             ) : null}
             <button
               type="submit"
               className={`${ui.btn} ${ui.btnPrimary}`}
               disabled={createOrg.isPending}
             >
-              {createOrg.isPending ? "Creating…" : "Create organization"}
+              {createOrg.isPending ? "Creating…" : "Create sandbox"}
             </button>
           </form>
         </section>

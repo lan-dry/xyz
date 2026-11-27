@@ -115,6 +115,7 @@ export default function TraceDetailPage() {
               requester: caseSummary.requester,
               requester_email: caseSummary.requester_email ?? null,
               requester_officer_id: caseSummary.requester_officer_id ?? null,
+              execution_refusal: caseSummary.execution_refusal ?? null,
             }
           : null,
         provenance: caseSummary?.provenance ?? null,

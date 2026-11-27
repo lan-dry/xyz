@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, consoleDownload } from "@/lib/api";
 import { ErrorAlert, ui } from "@/components/console/console-ui";
@@ -56,7 +56,16 @@ const STEPS: Array<{
   },
 ];
 
-/** @deprecated Prefer ResetSandboxPanel — kept as a thin alias for older imports. */
+const panelStyle: CSSProperties = {
+  marginBottom: "1.5rem",
+  padding: "1rem 1.1rem",
+  border: "1px solid var(--console-border)",
+  borderRadius: 10,
+  background: "var(--console-surface)",
+  color: "var(--console-fg)",
+};
+
+/** @deprecated Prefer ResetSandboxPanel. Kept as a thin alias for older imports. */
 export function ResetSandboxButton() {
   return <ResetSandboxPanel compact />;
 }
@@ -121,8 +130,8 @@ function ChecklistBody({ checklist }: { checklist: SandboxChecklistFlags }) {
               <strong>{s.title}</strong>
               {!done ? (
                 <>
-                  {" "}
-                  — {s.next}{" "}
+                  {". "}
+                  {s.next}{" "}
                   <Link href={s.href} className={ui.tableLink}>
                     Open
                   </Link>
@@ -154,11 +163,8 @@ export function SandboxChecklist() {
     return (
       <section
         style={{
-          marginBottom: "1.5rem",
+          ...panelStyle,
           padding: "0.75rem 1rem",
-          border: "1px solid var(--border, #d5ddd8)",
-          borderRadius: 10,
-          background: "var(--surface, #f7f9f8)",
         }}
       >
         <div
@@ -171,7 +177,7 @@ export function SandboxChecklist() {
           }}
         >
           <p style={{ margin: 0, fontSize: 14 }}>
-            Getting started complete — all {STEPS.length} steps done.
+            Getting started complete. All {STEPS.length} steps done.
           </p>
           <button
             type="button"
@@ -186,15 +192,7 @@ export function SandboxChecklist() {
   }
 
   return (
-    <section
-      style={{
-        marginBottom: "1.5rem",
-        padding: "1rem 1.1rem",
-        border: "1px solid var(--border, #d5ddd8)",
-        borderRadius: 10,
-        background: "var(--surface, #f7f9f8)",
-      }}
-    >
+    <section style={panelStyle}>
       <div
         style={{
           display: "flex",

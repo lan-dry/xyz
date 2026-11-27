@@ -146,6 +146,29 @@ function isHardStopApproval(
   return m.hard_stop === true;
 }
 
+/** Hard-stop release records who/why on metadata even after hard_stop is cleared. */
+function hardStopReleaseMeta(
+  metadata: Record<string, unknown> | null | undefined,
+): {
+  released_by: string | null;
+  release_reason_code: string | null;
+  release_comment: string | null;
+  released_at: string | null;
+} | null {
+  const m = metaRecord(metadata);
+  if (typeof m.released_by !== "string" && typeof m.released_at !== "string") {
+    return null;
+  }
+  return {
+    released_by: typeof m.released_by === "string" ? m.released_by : null,
+    release_reason_code:
+      typeof m.release_reason_code === "string" ? m.release_reason_code : null,
+    release_comment:
+      typeof m.release_comment === "string" ? m.release_comment : null,
+    released_at: typeof m.released_at === "string" ? m.released_at : null,
+  };
+}
+
 function ApprovalCard({
   approval: a,
   focusRef,
@@ -215,6 +238,7 @@ function ApprovalCard({
     summary?.approvers?.find((v) =>
       ["approved", "rejected", "declined", "released"].includes(v.decision),
     ) ?? null;
+  const releaseMeta = hardStopReleaseMeta(a.metadata);
   const titleId = `approval-title-${a.approval_id}`;
   const copy = useTenantCopy();
 
@@ -364,7 +388,25 @@ function ApprovalCard({
                   </span>
                 </dd>
               </dl>
-              {!showDecided && signedIn && signedInLabel ? (
+              {!showDecided && hardStop ? (
+                <p
+                  style={{
+                    margin: "0.65rem 0 0",
+                    fontSize: "0.8125rem",
+                    color: "var(--console-fg-muted)",
+                  }}
+                >
+                  Hard stop. Only{" "}
+                  <strong>{roleLabel(summary.required_role)}</strong> can release
+                  with a documented reason.
+                  {signedIn && signedInLabel
+                    ? ` You are signed in as ${signedInLabel}.`
+                    : ""}
+                  {selfRequested
+                    ? " Separation of duties: you requested this case, so someone else has to decide it."
+                    : ""}
+                </p>
+              ) : !showDecided && signedIn && signedInLabel ? (
                 <p
                   style={{
                     margin: "0.65rem 0 0",
@@ -431,7 +473,7 @@ function ApprovalCard({
             </div>
           )}
 
-          {showDecided && (decidedApprover || a.approver_email) ? (
+          {showDecided && (decidedApprover || a.approver_email || releaseMeta) ? (
             <div
               className={ui.card}
               style={{
@@ -446,15 +488,46 @@ function ApprovalCard({
               }}
             >
               <p style={{ margin: 0, fontSize: "0.875rem", fontWeight: 600 }}>
-                {a.status === "approved"
-                  ? "Approved by"
-                  : a.status === "rejected"
-                    ? "Declined by"
-                    : "Decided by"}{" "}
+                {releaseMeta
+                  ? "Released by"
+                  : a.status === "approved"
+                    ? "Approved by"
+                    : a.status === "rejected"
+                      ? "Declined by"
+                      : "Decided by"}{" "}
                 {decidedApprover
                   ? approverDisplay(decidedApprover)
-                  : a.approver_email}
+                  : releaseMeta?.released_by ?? a.approver_email}
               </p>
+              {releaseMeta ? (
+                <p
+                  style={{
+                    margin: "0.35rem 0 0",
+                    fontSize: "0.8125rem",
+                    color: "var(--console-fg-muted)",
+                  }}
+                >
+                  Required role: {roleLabel(summary?.required_role ?? "head_of_compliance")}
+                  {releaseMeta.release_reason_code
+                    ? ` · Reason code: ${releaseMeta.release_reason_code}`
+                    : ""}
+                  {releaseMeta.release_comment
+                    ? ` · Why: ${releaseMeta.release_comment}`
+                    : decidedApprover?.reason
+                      ? ` · Why: ${decidedApprover.reason}`
+                      : ""}
+                </p>
+              ) : decidedApprover?.reason ? (
+                <p
+                  style={{
+                    margin: "0.35rem 0 0",
+                    fontSize: "0.8125rem",
+                    color: "var(--console-fg-muted)",
+                  }}
+                >
+                  Why: {decidedApprover.reason}
+                </p>
+              ) : null}
               {a.decided_at ? (
                 <p
                   style={{
@@ -1269,6 +1342,7 @@ export default function ApprovalsPage() {
             <div style={{ display: "grid", gap: "1rem" }}>
               {detailApproval.status !== "pending" &&
               (detailApproval.approver_email ||
+                hardStopReleaseMeta(detailApproval.metadata) ||
                 (summaries?.[detailApproval.trace_id]?.approvers.length ?? 0) > 0) ? (
                 <div
                   className={ui.card}
@@ -1282,24 +1356,70 @@ export default function ApprovalsPage() {
                           : "var(--console-bg-subtle)",
                   }}
                 >
-                  <p style={{ margin: 0, fontSize: "0.875rem", fontWeight: 600 }}>
-                    {detailApproval.status === "approved"
-                      ? "Approved by"
-                      : detailApproval.status === "rejected"
-                        ? "Declined by"
-                        : "Decided by"}{" "}
-                    {(() => {
-                      const vote = summaries?.[detailApproval.trace_id]?.approvers.find(
-                        (v) =>
-                          ["approved", "rejected", "declined", "released"].includes(
-                            v.decision,
-                          ),
-                      );
-                      return vote
+                  {(() => {
+                    const release = hardStopReleaseMeta(detailApproval.metadata);
+                    const vote = summaries?.[detailApproval.trace_id]?.approvers.find(
+                      (v) =>
+                        ["approved", "rejected", "declined", "released"].includes(
+                          v.decision,
+                        ),
+                    );
+                    const who =
+                      vote
                         ? approverDisplay(vote)
-                        : detailApproval.approver_email;
-                    })()}
-                  </p>
+                        : release?.released_by ?? detailApproval.approver_email;
+                    const why =
+                      release?.release_comment ??
+                      vote?.reason ??
+                      null;
+                    const detailSummary = summaries?.[detailApproval.trace_id];
+                    return (
+                      <>
+                        <p style={{ margin: 0, fontSize: "0.875rem", fontWeight: 600 }}>
+                          {release
+                            ? "Released by"
+                            : detailApproval.status === "approved"
+                              ? "Approved by"
+                              : detailApproval.status === "rejected"
+                                ? "Declined by"
+                                : "Decided by"}{" "}
+                          {who}
+                        </p>
+                        {release ? (
+                          <p
+                            style={{
+                              margin: "0.35rem 0 0",
+                              fontSize: "0.8125rem",
+                              color: "var(--console-fg-muted)",
+                            }}
+                          >
+                            Required role:{" "}
+                            {roleLabel(
+                              detailSummary?.required_role ??
+                                (typeof detailApproval.metadata?.required_role ===
+                                "string"
+                                  ? detailApproval.metadata.required_role
+                                  : "head_of_compliance"),
+                            )}
+                            {release.release_reason_code
+                              ? ` · Reason code: ${release.release_reason_code}`
+                              : ""}
+                            {why ? ` · Why: ${why}` : ""}
+                          </p>
+                        ) : why ? (
+                          <p
+                            style={{
+                              margin: "0.35rem 0 0",
+                              fontSize: "0.8125rem",
+                              color: "var(--console-fg-muted)",
+                            }}
+                          >
+                            Why: {why}
+                          </p>
+                        ) : null}
+                      </>
+                    );
+                  })()}
                   {detailApproval.decided_at ? (
                     <p
                       style={{
