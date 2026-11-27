@@ -135,16 +135,6 @@ async function shot(page, name, path) {
   return file;
 }
 
-async function apiLogin(email, pass) {
-  const res = await fetch(`${apiBase}/v1/auth/login`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password: pass }),
-  }).catch(() => null);
-  // Prefer ID cookie session via console; stories go through simulator
-  return res;
-}
-
 let simCookie = "";
 async function simLogin() {
   if (!simPass) return;
