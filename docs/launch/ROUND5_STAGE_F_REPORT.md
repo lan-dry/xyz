@@ -77,7 +77,7 @@ e9d3d8b Align console, marketing, and ops UI with Gate 1 sandbox story.
 9baef05 Add demo-fresh, daycheck, and runbook v2 beats for Round 5.
 9b2cd94 Attach Round 5 stranger gate artifacts and runbook screens.
 18420a7 Add Round 5 staging migrate helpers and release-staging checks.
- Close Round 5 Stage F report with branch log and founder stop. and release-staging checks.
+baebd98 Close Round 5 Stage F report with branch log and founder stop.
 ```
 
 **Commit count:** 7
@@ -102,3 +102,4 @@ Round 5 A–E evidence is on this branch; review PR + `READY_TO_SELL.md`, then a
 ## READY_TO_SELL
 
 Updated honestly after Round 5 evidence (see `docs/launch/READY_TO_SELL.md`).
+
