@@ -1089,9 +1089,10 @@ platformRoutes.get("/sandboxes", async (c) => {
     sandbox_archived_at: Date | null;
     event_quota_daily: number | null;
     created_at: Date;
+    active: boolean;
   }>(
     `SELECT organization_id, name, slug, sandbox_expires_at, sandbox_extensions,
-            sandbox_archived_at, event_quota_daily, created_at
+            sandbox_archived_at, event_quota_daily, created_at, active
        FROM organization
       WHERE tenant_kind = 'sandbox'
       ORDER BY created_at DESC
@@ -1103,6 +1104,11 @@ platformRoutes.get("/sandboxes", async (c) => {
       sandbox_expires_at: row.sandbox_expires_at?.toISOString() ?? null,
       sandbox_archived_at: row.sandbox_archived_at?.toISOString() ?? null,
       created_at: row.created_at.toISOString(),
+      status: row.sandbox_archived_at
+        ? "archived"
+        : row.active
+          ? "active"
+          : "suspended",
     })),
   });
 });
@@ -1112,13 +1118,15 @@ platformRoutes.post("/sandboxes/:organizationId/extend", async (c) => {
   if (!access.ok) return c.json({ error: access.error }, 403);
   const organizationId = c.req.param("organizationId");
   const actor = access.staff?.email ?? "platform";
+  // Extend also reactivates a suspended sandbox (active=true) and clears read-only.
   const r = await getPool().query(
     `UPDATE organization
         SET sandbox_expires_at = COALESCE(sandbox_expires_at, now()) + interval '30 days',
             sandbox_extensions = sandbox_extensions + 1,
-            sandbox_read_only_until = NULL
+            sandbox_read_only_until = NULL,
+            active = true
       WHERE organization_id = $1 AND tenant_kind = 'sandbox'
-      RETURNING organization_id, sandbox_expires_at, sandbox_extensions`,
+      RETURNING organization_id, sandbox_expires_at, sandbox_extensions, active`,
     [organizationId],
   );
   if (!r.rows[0]) return c.json({ error: "Not a sandbox" }, 404);
@@ -1129,8 +1137,10 @@ platformRoutes.post("/sandboxes/:organizationId/extend", async (c) => {
   );
   return c.json({
     ok: true,
+    message: "Sandbox extended 30 days and reactivated.",
     sandbox_expires_at: r.rows[0].sandbox_expires_at?.toISOString?.() ?? r.rows[0].sandbox_expires_at,
     sandbox_extensions: r.rows[0].sandbox_extensions,
+    active: r.rows[0].active,
   });
 });
 
@@ -1139,16 +1149,47 @@ platformRoutes.post("/sandboxes/:organizationId/suspend", async (c) => {
   if (!access.ok) return c.json({ error: access.error }, 403);
   const organizationId = c.req.param("organizationId");
   const actor = access.staff?.email ?? "platform";
-  await getPool().query(
-    `UPDATE organization SET active = false WHERE organization_id = $1 AND tenant_kind = 'sandbox'`,
+  const r = await getPool().query(
+    `UPDATE organization SET active = false
+      WHERE organization_id = $1 AND tenant_kind = 'sandbox'
+      RETURNING organization_id, name, active`,
     [organizationId],
   );
+  if (!r.rows[0]) return c.json({ error: "Not a sandbox" }, 404);
   await getPool().query(
     `INSERT INTO platform_sandbox_audit (organization_id, action, actor, detail)
      VALUES ($1, 'suspend', $2, '{}'::jsonb)`,
     [organizationId, actor],
   );
-  return c.json({ ok: true });
+  return c.json({
+    ok: true,
+    message: `${r.rows[0].name} is suspended. Users cannot use this sandbox until you extend or resume it.`,
+    active: false,
+  });
+});
+
+platformRoutes.post("/sandboxes/:organizationId/resume", async (c) => {
+  const access = await requirePlatformPermission(c, "platform:orgs.write");
+  if (!access.ok) return c.json({ error: access.error }, 403);
+  const organizationId = c.req.param("organizationId");
+  const actor = access.staff?.email ?? "platform";
+  const r = await getPool().query(
+    `UPDATE organization SET active = true
+      WHERE organization_id = $1 AND tenant_kind = 'sandbox'
+      RETURNING organization_id, name, active`,
+    [organizationId],
+  );
+  if (!r.rows[0]) return c.json({ error: "Not a sandbox" }, 404);
+  await getPool().query(
+    `INSERT INTO platform_sandbox_audit (organization_id, action, actor, detail)
+     VALUES ($1, 'resume', $2, '{}'::jsonb)`,
+    [organizationId, actor],
+  );
+  return c.json({
+    ok: true,
+    message: `${r.rows[0].name} is active again.`,
+    active: true,
+  });
 });
 
 platformRoutes.get("/access-requests", async (c) => {

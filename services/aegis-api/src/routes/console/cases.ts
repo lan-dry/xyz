@@ -64,6 +64,17 @@ export type CaseSummary = {
   /** Synthetic history from pilot:seed-history (labelled on screens). */
   demo_history: boolean;
   created_at: string | null;
+  /**
+   * When execution confirm refused a decision token (e.g. amount changed after allow).
+   * Surfaced on the case page and evidence attributes; not a policy rule stop.
+   */
+  execution_refusal: {
+    approved_amount: number | null;
+    attempted_amount: number | null;
+    currency: string | null;
+    component: string;
+    reason: string;
+  } | null;
 };
 
 function num(v: unknown): number | null {
@@ -125,6 +136,7 @@ caseRoutes.get("/cases/summary", requireConsoleSession, async (c) => {
       demo_filler: false,
       demo_history: false,
       created_at: null,
+      execution_refusal: null,
     };
   }
 
@@ -173,6 +185,21 @@ caseRoutes.get("/cases/summary", requireConsoleSession, async (c) => {
         /^(LN|PAY|CD)-RW-/i.test(r.case_id) ||
         /^DB-HIST-/i.test(r.case_id);
       s.created_at = r.created_at.toISOString();
+      if (a.execution_refused === true || a.refusal_component === "execution_token_check") {
+        s.execution_refusal = {
+          approved_amount: num(a.approved_amount),
+          attempted_amount: num(a.attempted_amount),
+          currency: typeof a.currency === "string" ? a.currency : s.currency,
+          component:
+            typeof a.refusal_component === "string"
+              ? a.refusal_component
+              : "execution_token_check",
+          reason:
+            typeof a.refusal_reason === "string"
+              ? a.refusal_reason
+              : "Execution refused by decision-token check.",
+        };
+      }
     }
 
     if (caseToTrace.size > 0) {

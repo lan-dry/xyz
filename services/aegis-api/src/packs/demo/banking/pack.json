@@ -272,6 +272,12 @@
             }
           ]
         }
+      },
+      "obligations": {
+        "kind": "human_approval",
+        "required_role": "head_of_compliance",
+        "release_requires_role": "head_of_compliance",
+        "required_fields": ["reason_code", "comment"]
       }
     },
     {
@@ -312,15 +318,11 @@
     {
       "rule_id": "PAY-ALTER",
       "tool_pattern": "governed.action",
-      "decision": "allow_with_obligation",
+      "decision": "deny",
       "priority": 82,
       "conditions": {
+        "hard_stop": true,
         "expr": { "eq": ["payment_altered", true] }
-      },
-      "obligations": {
-        "kind": "human_approval",
-        "required_role": "credit_manager",
-        "required_fields": ["reason_code", "comment"]
       }
     },
     {
@@ -385,15 +387,15 @@
       "AUTH-RL-HIGH": "Above manager band",
       "AUTH-XFER-1": "Within transfer officer limit",
       "AUTH-XFER-2": "Above transfer officer limit",
-      "VEL-SEG-DAY": "Segment daily limit (Aegis-reported)",
+      "VEL-SEG-DAY": "Segment daily limit (counts only activity reported to Aegis)",
       "BEN-NEW-OFF": "New beneficiary off-hours",
       "CHN-AGT": "Agent or USSD off-hours",
       "FRD-SCORE-RET": "Retail fraud score hard stop",
       "LN-07": "High model score requires Credit Manager",
       "PAY-03": "Payment callback verification",
       "PAY-OVERRIDE": "Requested override",
-      "PAY-ALTER": "Altered payment",
-      "PAY-SPLIT": "Split payment",
+      "PAY-ALTER": "Flagged alteration (policy rule stop)",
+      "PAY-SPLIT": "Split payment (counts only activity reported to Aegis)",
       "SANC-01": "Sanctions / PEP hard stop"
     },
     "role_labels": {

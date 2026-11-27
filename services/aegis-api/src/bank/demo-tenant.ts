@@ -27,11 +27,27 @@ export function sampleBundlesAccess(
 }
 
 /**
- * Held loan rules on a demo tenant escalate after 2 minutes of real elapsed time
- * (config on the rule obligations / approval metadata; system Clock only).
+ * Held approvals escalate after this real elapsed time: raise `required_role` to
+ * `toRole` (Head of Compliance) so a stuck hold is not left with only the
+ * original band. Config lands on rule obligations / approval metadata; uses
+ * the system clock only.
+ *
+ * Override with `DEMO_TENANT_ESCALATE_AFTER_MS` (milliseconds). Default **30
+ * minutes** for Demo Bank demos; tests may set a shorter window.
  */
+function demoEscalateAfterMs(): number {
+  const raw = process.env.DEMO_TENANT_ESCALATE_AFTER_MS?.trim();
+  if (raw) {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n > 0) return Math.floor(n);
+  }
+  return 30 * 60_000;
+}
+
 export const DEMO_TENANT_ESCALATION = {
-  afterMs: 2 * 60_000,
+  get afterMs() {
+    return demoEscalateAfterMs();
+  },
   toRole: "head_of_compliance",
 } as const;
 

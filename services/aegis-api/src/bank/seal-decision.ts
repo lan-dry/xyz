@@ -43,9 +43,8 @@ export type SealDecisionResult = {
 };
 
 /**
- * Agent used to seal a governed event. Prefer actor.id when it is an `agt_…`
- * id; otherwise accept top-level agent_id when it is also an `agt_…` id.
- * Slugs (e.g. credit-decision) are ignored — sealing never looks up by slug.
+ * Prefer actor.id / agent_id when already an `agt_…` id.
+ * Slugs are resolved via {@link resolveAgentIdForSeal} (any tenant kind).
  */
 export function resolveSealAgentId(
   event: Pick<BankEvent, "agent_id" | "actor">,
@@ -55,6 +54,70 @@ export function resolveSealAgentId(
   const fromField = event.agent_id?.trim();
   if (fromField?.startsWith("agt_")) return fromField;
   return undefined;
+}
+
+/** Clear fail-closed error when APS seal cannot proceed. */
+export class SealAgentRequiredError extends Error {
+  readonly code = "seal_agent_required";
+  constructor(message: string) {
+    super(message);
+    this.name = "SealAgentRequiredError";
+  }
+}
+
+/**
+ * Resolve the agent id used for APS seal for **any** tenant kind.
+ * - `agt_…` ids pass through
+ * - Agent slugs (e.g. credit-decision) look up `agent` in this org
+ * - Sandbox with no agent yet may mint via `ensureSandbox` callback
+ * Never invents an agent for a different org; never picks “default” silently.
+ */
+export async function resolveAgentIdForSeal(
+  client: pg.Pool | pg.PoolClient,
+  organizationId: string,
+  event: Pick<BankEvent, "agent_id" | "actor">,
+  options?: {
+    /** Sandbox-only: create bridge agent when the body omitted agt_/slug. */
+    ensureSandboxAgent?: (
+      client: pg.PoolClient,
+      organizationId: string,
+    ) => Promise<{ agent_id: string } | null>;
+  },
+): Promise<string> {
+  const direct = resolveSealAgentId(event);
+  if (direct) return direct;
+
+  const rawSlug = (
+    event.actor?.id?.trim() ||
+    event.agent_id?.trim() ||
+    ""
+  ).replace(/^agent:/, "");
+  if (rawSlug && !rawSlug.startsWith("agt_")) {
+    const bySlug = await client.query<{ agent_id: string }>(
+      `SELECT agent_id FROM agent
+        WHERE organization_id = $1 AND slug = $2 AND active = true
+        LIMIT 1`,
+      [organizationId, rawSlug],
+    );
+    if (bySlug.rows[0]?.agent_id) return bySlug.rows[0].agent_id;
+    throw new SealAgentRequiredError(
+      `No active agent with slug "${rawSlug}" in this organisation. ` +
+        `Send actor.id / agent_id as an agt_… id, or create the agent and Workflow Bridge key first.`,
+    );
+  }
+
+  if (options?.ensureSandboxAgent) {
+    const minted = await options.ensureSandboxAgent(
+      client as pg.PoolClient,
+      organizationId,
+    );
+    if (minted?.agent_id) return minted.agent_id;
+  }
+
+  throw new SealAgentRequiredError(
+    "Governed intake requires an agent id (agt_…) or a known agent slug so the decision can be sealed. " +
+      "Provisional citations are not issued.",
+  );
 }
 
 /**

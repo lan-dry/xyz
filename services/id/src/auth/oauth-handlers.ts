@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
 import {
+  allowSelfServeOrgCreate,
   auditAuthLoginSuccess,
   createSession,
   getClientGeoFromHeaders,
@@ -304,7 +305,8 @@ export function registerOAuthRoutes(app: import("hono").Hono): void {
               email: profile.email,
               displayName: profile.name,
             },
-            { allowSignup: true },
+            // Self-serve OAuth that would create a tenant follows the same gate.
+            { allowSignup: allowSelfServeOrgCreate() },
           );
           if (!auth) {
             return redirectLogin(c, "no_account", verified.returnTo, {

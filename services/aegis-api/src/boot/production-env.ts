@@ -10,6 +10,19 @@ export function isProductionEnv(env: Env = process.env): boolean {
   return (env.AEGIS_ENV ?? "").trim().toLowerCase() === "production";
 }
 
+/** Staging deployments (AEGIS_ENV=staging). */
+export function isStagingEnv(env: Env = process.env): boolean {
+  return (env.AEGIS_ENV ?? "").trim().toLowerCase() === "staging";
+}
+
+/**
+ * Environments that must have a receipt signing key (KMS or software seed).
+ * Without it, evidence bundles and the altered-payment sandbox scenario fail closed.
+ */
+export function requiresReceiptSigningKey(env: Env = process.env): boolean {
+  return isProductionEnv(env) || isStagingEnv(env);
+}
+
 /** True for true / on / 1 / yes (any case). */
 export function isTruthyFlag(value: string | undefined): boolean {
   return /^(true|on|1|yes)$/i.test((value ?? "").trim());

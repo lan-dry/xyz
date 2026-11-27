@@ -6,16 +6,21 @@
  *   checks.witness      witness worker heartbeat + last Merkle batch age (or "not configured")
  *   checks.tsa          trusted-time authority reachability + queued stamps
  *   checks.signing_key  receipt signing key custody and (KMS) reachability
+ *                       (required on AEGIS_ENV=production|staging; without it the
+ *                       altered-payment sandbox scenario and evidence bundles fail closed)
  *
  * 503 when the database is down, a required worker is stale, or the signing key
- * is required but unreachable. An unreachable TSA is reported as a warning only:
+ * is required but missing/unreachable. An unreachable TSA is reported as a warning only:
  * receipts are still issued and stamped later.
  *
  * Probes of external services are cached so a busy /ready cannot flood the TSA
  * or CloudTrail. Output is deliberately free of ARNs, URLs with credentials and
  * raw error text.
  */
-import { isProductionEnv } from "../boot/production-env.js";
+import {
+  isProductionEnv,
+  requiresReceiptSigningKey,
+} from "../boot/production-env.js";
 import { getReceiptKmsSigner, isReceiptKmsConfigured } from "../crypto/kms-ed25519.js";
 import {
   configuredCustody,
@@ -254,6 +259,9 @@ export async function buildReadiness(
   const warnings: string[] = [];
   if (tsa.configured === true && tsa.reachable === false) warnings.push("tsa_unreachable");
   if (signing.custody === "software_interim") warnings.push("software_key_interim");
+  if (signing.configured !== true) {
+    warnings.push("receipt_signing_unset_altered_payment_fails_closed");
+  }
 
   const ready =
     workers.every((worker) => worker.ready) && signing.ok === true;
@@ -286,21 +294,32 @@ async function signingKeyCheck(
   key_id: string | null;
   reachable: boolean | null;
   ok: boolean;
+  /** Altered-payment demo + evidence bundles need a key; fails closed without one. */
+  required_for_altered_payment: true;
 }> {
+  const mustHaveKey = requiresReceiptSigningKey(env) || production;
   if (!isReceiptSigningConfigured(env as NodeJS.ProcessEnv)) {
-    // Nothing configured is fine for local dev, never for production.
+    // Fine for local/dev; staging and production must configure KMS or a software seed.
     return {
       configured: false,
       custody: null,
       key_id: null,
       reachable: null,
-      ok: !production,
+      ok: !mustHaveKey,
+      required_for_altered_payment: true,
     };
   }
   const custody = configuredCustody(env as NodeJS.ProcessEnv);
   const keyId = receiptKeyIdFromEnv(env as NodeJS.ProcessEnv);
   if (!isReceiptKmsConfigured(env as NodeJS.ProcessEnv)) {
-    return { configured: true, custody, key_id: keyId, reachable: true, ok: true };
+    return {
+      configured: true,
+      custody,
+      key_id: keyId,
+      reachable: true,
+      ok: true,
+      required_for_altered_payment: true,
+    };
   }
   let ok: boolean;
   if (
@@ -312,5 +331,12 @@ async function signingKeyCheck(
     ok = await (deps.probeKms ?? defaultProbeKms)();
     kmsCache = { at: now(), ok };
   }
-  return { configured: true, custody, key_id: keyId, reachable: ok, ok };
+  return {
+    configured: true,
+    custody,
+    key_id: keyId,
+    reachable: ok,
+    ok,
+    required_for_altered_payment: true,
+  };
 }

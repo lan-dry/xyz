@@ -49,8 +49,14 @@ describe("isEscalationDue", () => {
     expect(isEscalationDue({}, created, NOW)).toBe(false);
     expect(isEscalationDue(null, created, NOW)).toBe(false);
   });
-  it("demo tenant window is two minutes", () => {
+  it("demo tenant window defaults to 30 minutes (overridable via env)", () => {
+    const prev = process.env.DEMO_TENANT_ESCALATE_AFTER_MS;
+    delete process.env.DEMO_TENANT_ESCALATE_AFTER_MS;
+    expect(DEMO_TENANT_ESCALATION.afterMs).toBe(30 * 60_000);
+    process.env.DEMO_TENANT_ESCALATE_AFTER_MS = "120000";
     expect(DEMO_TENANT_ESCALATION.afterMs).toBe(120_000);
+    if (prev === undefined) delete process.env.DEMO_TENANT_ESCALATE_AFTER_MS;
+    else process.env.DEMO_TENANT_ESCALATE_AFTER_MS = prev;
   });
 });
 

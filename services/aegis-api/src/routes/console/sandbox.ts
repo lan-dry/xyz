@@ -2,7 +2,10 @@
  * Gate 1 console: onboarding checklist, reset sandbox, signed test events (sandbox only).
  */
 import { Hono } from "hono";
-import { canWriteOrgConsole } from "@salanor/platform-auth";
+import {
+  canWriteOrgConsole,
+  getAccountPlatformRole,
+} from "@salanor/platform-auth";
 import { getPool } from "../../db/pool.js";
 import { loadEvidenceBundle } from "../../forensic/evidence-bundle.js";
 import {
@@ -24,8 +27,29 @@ import {
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import type pg from "pg";
 
 export const sandboxConsoleRoutes = new Hono<{ Variables: ConsoleVariables }>();
+
+/** Sealed forensic receipts or persisted APS events (not provisional evt_gov_). */
+export async function countSealedEvidence(
+  client: pg.Pool | pg.PoolClient,
+  organizationId: string,
+): Promise<{ receipts: number; events: number; total: number }> {
+  const receipts = await client.query<{ n: string }>(
+    `SELECT COUNT(*)::text AS n FROM forensic_receipt WHERE organization_id = $1`,
+    [organizationId],
+  );
+  const events = await client.query<{ n: string }>(
+    `SELECT COUNT(*)::text AS n FROM event
+      WHERE organization_id = $1
+        AND event_id NOT LIKE 'evt_gov_%'`,
+    [organizationId],
+  );
+  const r = Number(receipts.rows[0]?.n ?? 0);
+  const e = Number(events.rows[0]?.n ?? 0);
+  return { receipts: r, events: e, total: r + e };
+}
 
 const SAMPLE_FEED_PATH = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -87,11 +111,24 @@ sandboxConsoleRoutes.get("/sandbox/status", requireConsoleSession, async (c) => 
   const isSandbox = org.tenant_kind === "sandbox";
   const days = isSandbox ? sandboxDaysRemaining(org.sandbox_expires_at) : null;
   const copyOverride = org.governance_settings?.console_copy;
+  const platformRole = await getAccountPlatformRole(
+    getPool(),
+    session.accountId,
+  );
+  const sealed = isSandbox
+    ? { receipts: 0, events: 0, total: 0 }
+    : await countSealedEvidence(getPool(), session.organizationId);
+  const canEnableSandbox =
+    !isSandbox &&
+    !org.is_demo &&
+    (platformRole != null || sealed.total === 0);
   return c.json({
     tenant_kind: org.tenant_kind,
     is_sandbox: isSandbox,
     sandbox_expires_at: org.sandbox_expires_at?.toISOString() ?? null,
     days_remaining: days,
+    can_enable_sandbox: canEnableSandbox,
+    sealed_evidence_count: sealed.total,
     banner: isSandbox
       ? "Sandbox · synthetic data only"
       : org.is_demo
@@ -122,8 +159,8 @@ sandboxConsoleRoutes.get("/sandbox/status", requireConsoleSession, async (c) => 
 
 /**
  * Convert the current organisation to a sandbox (admin/owner).
- * Sets tenant_kind=sandbox, 30-day expiry, and default quotas.
- * Demo orgs and existing sandboxes are refused; sandbox→real is refused.
+ * Allowed only for Ops (platform role), or for orgs with no sealed receipts/events.
+ * Demo orgs and sandbox→real are refused.
  */
 sandboxConsoleRoutes.post("/sandbox/enable", requireConsoleSession, async (c) => {
   const session = c.get("consoleSession");
@@ -175,6 +212,25 @@ sandboxConsoleRoutes.post("/sandbox/enable", requireConsoleSession, async (c) =>
       days_remaining: days,
       banner: "Sandbox · synthetic data only",
     });
+  }
+
+  const platformRole = await getAccountPlatformRole(pool, session.accountId);
+  const isOps = platformRole != null;
+  if (!isOps) {
+    const sealed = await countSealedEvidence(pool, session.organizationId);
+    if (sealed.total > 0) {
+      return c.json(
+        {
+          error: "has_sealed_evidence",
+          code: "has_sealed_evidence",
+          message:
+            "This organisation already has sealed receipts or ledger events. It cannot become a sandbox. Ask Salanor Ops for a disposable sandbox, or create a new sandbox via access request.",
+          sealed_receipts: sealed.receipts,
+          sealed_events: sealed.events,
+        },
+        403,
+      );
+    }
   }
 
   await pool.query(
@@ -336,12 +392,17 @@ sandboxConsoleRoutes.post("/sandbox/test-events", requireConsoleSession, async (
       delivered: true,
       scenario: delivered.scenario,
       source_signed: true,
-      message: "Signed test event delivered. The signing key stayed on the server.",
+      message: delivered.execution_refusal
+        ? "Signed test event delivered. Execution refused by decision-token check (amount changed after approval)."
+        : "Signed test event delivered. The signing key stayed on the server.",
       case_id: delivered.decision.case_id,
       trace_id: delivered.trace_id,
       outcome: delivered.decision.outcome,
       event: delivered.event,
       response: delivered.decision,
+      ...(delivered.execution_refusal
+        ? { execution_refusal: delivered.execution_refusal }
+        : {}),
     });
   } catch (err) {
     if (err instanceof SandboxTestSenderError) {

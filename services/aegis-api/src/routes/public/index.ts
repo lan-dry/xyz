@@ -46,23 +46,100 @@ const PERSONAL_EMAIL_DOMAINS = new Set([
   "googlemail.com",
   "yahoo.com",
   "yahoo.co.uk",
+  "yahoo.fr",
+  "yahoo.de",
+  "yahoo.es",
+  "yahoo.it",
+  "yahoo.ca",
+  "yahoo.com.br",
+  "ymail.com",
+  "rocketmail.com",
   "hotmail.com",
   "hotmail.co.uk",
+  "hotmail.fr",
   "outlook.com",
+  "outlook.fr",
   "live.com",
+  "live.fr",
   "msn.com",
   "icloud.com",
   "me.com",
   "mac.com",
   "proton.me",
   "protonmail.com",
+  "protonmail.ch",
+  "pm.me",
   "aol.com",
   "mail.com",
   "gmx.com",
   "gmx.net",
+  "gmx.fr",
   "yandex.com",
   "yandex.ru",
+  "mail.ru",
+  "inbox.com",
+  "zoho.com",
+  "hey.com",
+  "fastmail.com",
+  "fastmail.fm",
+  "tutanota.com",
+  "tuta.com",
+  "duck.com",
+  "qq.com",
+  "163.com",
+  "126.com",
+  "naver.com",
+  "web.de",
+  "t-online.de",
+  "libero.it",
+  "wanadoo.fr",
+  "orange.fr",
+  "free.fr",
+  "laposte.net",
+  "bluewin.ch",
+  "rediffmail.com",
+  "btinternet.com",
+  "sky.com",
+  "virginmedia.com",
 ]);
+
+/**
+ * Consumer brands with many country TLDs (yahoo.fr, hotmail.it).
+ * First DNS label only — do not include generic labels like "mail" (would block mail.bank.com).
+ */
+const PERSONAL_EMAIL_MULTI_TLD = new Set([
+  "gmail",
+  "googlemail",
+  "yahoo",
+  "ymail",
+  "rocketmail",
+  "hotmail",
+  "outlook",
+  "live",
+  "msn",
+  "icloud",
+  "protonmail",
+  "aol",
+  "gmx",
+  "yandex",
+  "wanadoo",
+  "orange",
+  "free",
+  "laposte",
+  "rediffmail",
+  "btinternet",
+  "virginmedia",
+]);
+
+function isPersonalEmailDomain(domain: string): boolean {
+  const d = domain.trim().toLowerCase();
+  if (!d.includes(".")) return true;
+  if (PERSONAL_EMAIL_DOMAINS.has(d)) return true;
+  const labels = d.split(".");
+  // yahoo.fr, hotmail.co.uk → first label is the consumer brand
+  if (labels.length >= 2 && PERSONAL_EMAIL_MULTI_TLD.has(labels[0]!)) return true;
+  return false;
+}
 
 /**
  * Gate 1: request access to a sandbox. Personal email domains refused.
@@ -98,7 +175,7 @@ publicRoutes.post("/access-request", async (c) => {
     );
   }
   const domain = workEmail.split("@")[1] ?? "";
-  if (!domain.includes(".") || PERSONAL_EMAIL_DOMAINS.has(domain)) {
+  if (!domain.includes(".") || isPersonalEmailDomain(domain)) {
     return c.json(
       {
         error: "work_email_required",

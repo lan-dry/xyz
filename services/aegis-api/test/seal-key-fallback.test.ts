@@ -1,6 +1,6 @@
 /**
  * Governed seal uses the exact agent id and its Workflow Bridge key only.
- * Missing agent / missing bridge → null (intake issues a provisional citation).
+ * Missing agent / missing bridge → null (intake now fails closed; no provisional citation).
  * Never falls back to another org agent or signing key.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

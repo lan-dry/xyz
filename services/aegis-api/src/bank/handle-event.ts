@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { getActivePoliciesWithRules } from "../repo/policies.js";
 import { issueForensicReceipt } from "../forensic/issue.js";
@@ -7,7 +7,11 @@ import { applyFieldPolicy } from "./field-policy.js";
 import { evaluateBankEvent } from "./evaluate.js";
 import { deriveGovernanceAttributes } from "./derive-governance.js";
 import { policyContentHash } from "./policy-hash.js";
-import { resolveSealAgentId, sealGovernedDecision } from "./seal-decision.js";
+import {
+  resolveAgentIdForSeal,
+  SealAgentRequiredError,
+  sealGovernedDecision,
+} from "./seal-decision.js";
 import { storeMaskedFieldClears } from "./sensitive-field-vault.js";
 import {
   findCaseByIdempotency,
@@ -44,6 +48,7 @@ import { issueDecisionToken } from "../execution/decision-token.js";
 import { resolveExecutionConfigForCase } from "../execution/workflow-config.js";
 import { deriveApprovalMetadata } from "./approval-context.js";
 import { createApprovalRequest } from "../repo/approvals.js";
+import { ensureSandboxSigningAgent } from "../tenants/sandbox-signing.js";
 
 /** UI/seed labelling only — never seal into the forensic receipt body. */
 function attributesForSeal(
@@ -97,6 +102,32 @@ export async function handleBankEvent(
       sequence_num: null,
       flags: undefined,
     };
+  }
+
+  // Resolve slug / agt_… for every tenant kind. Sandbox may mint a bridge agent
+  // when the body omitted both. Fail closed — never seal as provisional.
+  if ("query" in client) {
+    const kind = await (client as pg.PoolClient).query<{
+      tenant_kind: string;
+    }>(
+      `SELECT COALESCE(tenant_kind, 'real') AS tenant_kind
+         FROM organization WHERE organization_id = $1`,
+      [organizationId],
+    );
+    const isSandbox = kind.rows[0]?.tenant_kind === "sandbox";
+    const agentId = await resolveAgentIdForSeal(
+      client as pg.PoolClient,
+      organizationId,
+      event,
+      isSandbox
+        ? {
+            ensureSandboxAgent: async (c, orgId) =>
+              ensureSandboxSigningAgent(c, orgId),
+          }
+        : undefined,
+    );
+    event.agent_id = agentId;
+    event.actor = { type: "agent", id: agentId };
   }
 
   const fieldRules = await listFieldPolicies(client, organizationId);
@@ -250,82 +281,58 @@ export async function handleBankEvent(
   let eventHash: string | null = null;
   let sequenceNum: number | null = null;
 
-  // Prefer real APS-1 seal when an org agent signing key exists (D1).
-  if ("query" in client) {
-    try {
-      const sealed = await sealGovernedDecision(client as pg.PoolClient, {
-        organization_id: organizationId,
-        trace_id: traceId,
-        case_id: event.case_id,
-        decision_id: decisionId,
-        outcome: evalResult.outcome,
-        mode: evalResult.mode,
-        would_have: evalResult.would_have,
-        product: event.product,
-        event_type: event.event_type,
-        tool_name: toolName,
-        attributes: {
-          ...attributesForSeal(fielded.stored),
-          ...sourceAttrs,
-          require_signed_events_in_force: requireSignedEventsInForce,
-        },
-        matched_rules: matched,
-        policy_id: policyId === "pol_none" ? null : policyId,
-        policy_version: primary ? policyVersion : null,
-        policy_content_hash: contentHash,
-        // Exact agt_… from actor.id (or agent_id); never slug / org-wide fallback.
-        agent_id: resolveSealAgentId(event),
-        idempotency_key: event.idempotency_key,
-        emitted_at: event.emitted_at,
-      });
-      if (sealed) {
-        eventId = sealed.event_id;
-        eventHash = sealed.event_hash;
-        sequenceNum = sealed.sequence_num;
-      }
-    } catch (err) {
-      // Fall through to provisional citation. Log so demo/ops can see seal races
-      // (duplicate sequence) vs missing signing material.
-      const pgErr = err as { code?: string; detail?: string; constraint?: string };
-      console.error(
-        "[governed] APS seal failed; issuing provisional citation",
-        err instanceof Error ? err.message : err,
-        pgErr.code ? `(code=${pgErr.code} constraint=${pgErr.constraint ?? ""} detail=${pgErr.detail ?? ""})` : "",
-      );
-      // persistSignedEvent / key lookup may have aborted this transaction. Without a
-      // fresh BEGIN, provisional citation + upsertBankCase fail with 25P02 and the
-      // whole governed intake returns 500 (breaks demo:fresh / seed-history).
-      if ("query" in client) {
-        try {
-          await (client as pg.PoolClient).query("ROLLBACK");
-          await (client as pg.PoolClient).query("BEGIN");
-        } catch (recoverErr) {
-          console.error(
-            "[governed] failed to recover transaction after seal error",
-            recoverErr instanceof Error ? recoverErr.message : recoverErr,
-          );
-          throw err instanceof Error ? err : new Error(String(err));
-        }
-      }
-    }
+  // APS-1 seal is required. No provisional evt_gov_ citations.
+  if (!("query" in client)) {
+    throw new SealAgentRequiredError(
+      "Governed intake requires a database client to seal the decision.",
+    );
   }
-
-  let provisional = false;
-  if (!eventId || !eventHash || sequenceNum == null) {
-    provisional = true;
-    eventId = `evt_gov_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
-    eventHash = `sha256:${createHash("sha256")
-      .update(
-        JSON.stringify({
-          case_id: event.case_id,
-          decision_id: decisionId,
-          outcome: evalResult.outcome,
-          attributes: fielded.stored,
-        }),
-        "utf8",
-      )
-      .digest("hex")}`;
-    sequenceNum = 1;
+  try {
+    const sealed = await sealGovernedDecision(client as pg.PoolClient, {
+      organization_id: organizationId,
+      trace_id: traceId,
+      case_id: event.case_id,
+      decision_id: decisionId,
+      outcome: evalResult.outcome,
+      mode: evalResult.mode,
+      would_have: evalResult.would_have,
+      product: event.product,
+      event_type: event.event_type,
+      tool_name: toolName,
+      attributes: {
+        ...attributesForSeal(fielded.stored),
+        ...sourceAttrs,
+        require_signed_events_in_force: requireSignedEventsInForce,
+      },
+      matched_rules: matched,
+      policy_id: policyId === "pol_none" ? null : policyId,
+      policy_version: primary ? policyVersion : null,
+      policy_content_hash: contentHash,
+      agent_id: event.agent_id,
+      idempotency_key: event.idempotency_key,
+      emitted_at: event.emitted_at,
+    });
+    if (!sealed) {
+      throw new SealAgentRequiredError(
+        "No Workflow Bridge signing key for this agent. " +
+          "Enable the bridge key on the agent before sending governed events. " +
+          "Provisional citations are not issued.",
+      );
+    }
+    eventId = sealed.event_id;
+    eventHash = sealed.event_hash;
+    sequenceNum = sealed.sequence_num;
+  } catch (err) {
+    if (err instanceof SealAgentRequiredError) throw err;
+    const pgErr = err as { code?: string; detail?: string; constraint?: string };
+    console.error(
+      "[governed] APS seal failed (fail-closed, no provisional citation)",
+      err instanceof Error ? err.message : err,
+      pgErr.code
+        ? `(code=${pgErr.code} constraint=${pgErr.constraint ?? ""} detail=${pgErr.detail ?? ""})`
+        : "",
+    );
+    throw err instanceof Error ? err : new Error(String(err));
   }
 
   const amountRaw =
@@ -477,13 +484,9 @@ export async function handleBankEvent(
             reason: evalResult.reason,
           },
         ],
-        flags:
-          provisional || options?.decidedWithoutAegis
-            ? {
-                ...(provisional ? { provisional: true } : {}),
-                ...(options?.decidedWithoutAegis ? { decided_without_aegis: true } : {}),
-              }
-            : undefined,
+        flags: options?.decidedWithoutAegis
+          ? { decided_without_aegis: true }
+          : undefined,
       });
       receiptId = issued.receipt_id;
       evidenceStatus = "ok";
@@ -526,7 +529,6 @@ export async function handleBankEvent(
       event_hash: eventHash,
       sequence_num: sequenceNum,
       flags: {
-                ...(provisional ? { provisional: true } : {}),
         evidence_status: "failed",
       },
     };
@@ -575,16 +577,14 @@ export async function handleBankEvent(
         event_id: again.event_id,
         event_hash: null,
         sequence_num: null,
-        flags: {
-                    ...(provisional ? { provisional: true } : {}),
-        },
+        flags: undefined,
       };
     }
   }
 
   let holdApprovalId: string | null = null;
   if (
-    evalResult.outcome === "hold" &&
+    (evalResult.outcome === "hold" || evalResult.outcome === "stop") &&
     evalResult.mode === "enforce" &&
     eventId &&
     "query" in client
@@ -592,6 +592,7 @@ export async function handleBankEvent(
     // SAVEPOINT: approval open must not abort the outer txn (seal + case).
     // A failed open used to leave the txn aborted; COMMIT then quietly rolled
     // back the sealed hold event while still returning outcome=hold.
+    // Stops with hard_stop (SANC-01 / FRD-*) also open a release request.
     await (client as pg.PoolClient).query("SAVEPOINT governed_hold_approval");
     try {
       const created = await createApprovalRequest(client as pg.PoolClient, {
@@ -627,7 +628,7 @@ export async function handleBankEvent(
         .catch(() => undefined);
       holdApprovalId = null;
       console.error(
-        "[governed] could not open console approval for hold",
+        "[governed] could not open console approval for hold/stop",
         err instanceof Error ? err.message : err,
       );
     }
@@ -685,7 +686,7 @@ export async function handleBankEvent(
       content_hash: contentHash,
     },
     approval:
-      evalResult.outcome === "hold"
+      evalResult.outcome === "hold" || evalResult.outcome === "stop"
         ? {
             required_roles: evalResult.required_roles,
             approval_id: holdApprovalId,
@@ -696,7 +697,6 @@ export async function handleBankEvent(
     sequence_num: sequenceNum,
     ...(decisionToken ? { decision_token: decisionToken } : {}),
     flags: {
-            ...(provisional ? { provisional: true } : {}),
       ...(options?.decidedWithoutAegis ? { decided_without_aegis: true } : {}),
       ...(evidenceStatus !== "skipped"
         ? { evidence_status: evidenceStatus }

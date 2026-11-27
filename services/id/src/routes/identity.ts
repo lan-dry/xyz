@@ -7,6 +7,14 @@ import {
   ACCOUNT_BOOTSTRAP_COOKIE,
   createOrganizationInvitation,
   createOrganizationForAccount,
+  allowSelfServeOrgCreate,
+  SELF_SERVE_ORG_REFUSED_CODE,
+  SELF_SERVE_ORG_REFUSED_MESSAGE,
+  orgCreateDailyLimit,
+  orgCreateRateLimitKey,
+  orgCreateRateLimitKeyByEmail,
+  checkRateLimit,
+  rateLimitResponse,
   createSession,
   generateInviteToken,
   InviteError,
@@ -66,9 +74,16 @@ import { generateScimBearerToken, hashScimToken } from "./scim.js";
 
 const consoleOrigin = process.env.CONSOLE_ORIGIN ?? "http://localhost:3000";
 
-/** Invite links: Stoa workspace when configured, else Aegis Console. */
+/**
+ * Aegis Console invite / password-reset links.
+ * Prefer CONSOLE_ORIGIN so local Stoa (:3004) does not steal Aegis invites.
+ */
 function inviteAcceptOrigin(): string {
-  return process.env.STOA_WORKSPACE_ORIGIN?.replace(/\/$/, "") ?? consoleOrigin;
+  return (
+    process.env.CONSOLE_ORIGIN?.replace(/\/$/, "") ??
+    process.env.STOA_WORKSPACE_ORIGIN?.replace(/\/$/, "") ??
+    "http://localhost:3000"
+  );
 }
 
 function passwordResetOrigin(): string {
@@ -128,6 +143,17 @@ function requireOrgWrite(
 export const identityRoutes = new Hono();
 
 identityRoutes.post("/auth/register", async (c) => {
+  if (!allowSelfServeOrgCreate()) {
+    return c.json(
+      {
+        error: SELF_SERVE_ORG_REFUSED_MESSAGE,
+        code: SELF_SERVE_ORG_REFUSED_CODE,
+        message: SELF_SERVE_ORG_REFUSED_MESSAGE,
+      },
+      403,
+    );
+  }
+
   let body: {
     email?: string;
     password?: string;
@@ -148,6 +174,12 @@ identityRoutes.post("/auth/register", async (c) => {
     return c.json({ error: "email, password, and organization_name required" }, 422);
   }
 
+  const rl = checkRateLimit(orgCreateRateLimitKeyByEmail(email), {
+    limit: orgCreateDailyLimit(),
+    windowMs: 24 * 60 * 60_000,
+  });
+  if (!rl.ok) return rateLimitResponse(rl.retryAfterSec);
+
   const client = await getPool().connect();
   try {
     const result = await registerSelfServeOrganization(client, {
@@ -156,7 +188,18 @@ identityRoutes.post("/auth/register", async (c) => {
       organizationName,
       organizationSlug: body.organization_slug,
       displayName: body.display_name,
+      asSandbox: true,
     });
+
+    try {
+      const { ensureSandboxStarterPack, ensureSandboxApproverRoles } = await import(
+        "../../../aegis-api/src/tenants/sandbox-starter-pack.js"
+      );
+      await ensureSandboxStarterPack(client, result.organization_id, { force: true });
+      await ensureSandboxApproverRoles(client, result.organization_id);
+    } catch (packErr) {
+      console.error("[id] register sandbox starter pack failed", packErr);
+    }
 
     const verifyToken = await createEmailVerificationToken(client, result.account_id);
     const verifyUrl = `${consoleOrigin}/verify-email?token=${encodeURIComponent(verifyToken)}`;
@@ -428,6 +471,17 @@ identityRoutes.patch("/orgs/:orgId", async (c) => {
 });
 
 identityRoutes.post("/orgs/create", async (c) => {
+  if (!allowSelfServeOrgCreate()) {
+    return c.json(
+      {
+        error: SELF_SERVE_ORG_REFUSED_MESSAGE,
+        code: SELF_SERVE_ORG_REFUSED_CODE,
+        message: SELF_SERVE_ORG_REFUSED_MESSAGE,
+      },
+      403,
+    );
+  }
+
   let accountId: string | null = null;
   let actorEmail: string | null = null;
 
@@ -451,6 +505,12 @@ identityRoutes.post("/orgs/create", async (c) => {
     return c.json({ error: "Unauthorized" }, 401);
   }
 
+  const rl = checkRateLimit(orgCreateRateLimitKey(accountId), {
+    limit: orgCreateDailyLimit(),
+    windowMs: 24 * 60 * 60_000,
+  });
+  if (!rl.ok) return rateLimitResponse(rl.retryAfterSec);
+
   let body: { organization_name?: string; organization_slug?: string };
   try {
     body = await c.req.json();
@@ -463,10 +523,22 @@ identityRoutes.post("/orgs/create", async (c) => {
 
   const client = await getPool().connect();
   try {
+    // Self-serve never creates a real tenant — sandbox only (quotas + expiry).
     const created = await createOrganizationForAccount(client, accountId, {
       organizationName: body.organization_name,
       organizationSlug: body.organization_slug,
+      asSandbox: true,
     });
+
+    try {
+      const { ensureSandboxStarterPack, ensureSandboxApproverRoles } = await import(
+        "../../../aegis-api/src/tenants/sandbox-starter-pack.js"
+      );
+      await ensureSandboxStarterPack(client, created.organization_id, { force: true });
+      await ensureSandboxApproverRoles(client, created.organization_id);
+    } catch (packErr) {
+      console.error("[id] self-serve sandbox starter pack failed", packErr);
+    }
 
     if (!actorEmail) {
       const acct = await client.query<{ email: string }>(
@@ -487,7 +559,11 @@ identityRoutes.post("/orgs/create", async (c) => {
         action: "organization.created",
         resourceType: "organization",
         resourceId: created.organization_id,
-        metadata: { name: body.organization_name.trim() },
+        metadata: {
+          name: body.organization_name.trim(),
+          tenant_kind: created.tenant_kind,
+          self_serve: true,
+        },
       },
     );
 
@@ -1611,6 +1687,10 @@ export async function buildMePayload(session: ConsoleSession) {
     organization,
     organizations,
     needs_onboarding: needsOnboarding,
+    capabilities: {
+      /** When false, hide Create organization; API also refuses. */
+      allow_self_serve_org_create: allowSelfServeOrgCreate(),
+    },
     impersonation: session.impersonation
       ? {
           active: true,

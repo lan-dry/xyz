@@ -4,6 +4,7 @@ import { createAgentWithSigningKey, type AgentCredentials } from "./agent-provis
 import { hashInviteToken } from "./invite-token.js";
 import { assertCanAddMember, deleteSessionsForMembership } from "./plans.js";
 import { hashPassword } from "./password.js";
+import { applySandboxTenantDefaults } from "./self-serve-org.js";
 
 export type OrgRole =
   | "owner"
@@ -1031,7 +1032,7 @@ function slugifyOrgName(name: string): string {
   return base.length > 0 ? base : `org-${randomUUID().slice(0, 8)}`;
 }
 
-/** Self-serve: new account + organization + default agent (production customer path). */
+/** Self-serve: new account + organization + default agent. */
 export async function registerSelfServeOrganization(
   client: pg.Pool | pg.PoolClient,
   input: {
@@ -1040,12 +1041,15 @@ export async function registerSelfServeOrganization(
     organizationName: string;
     organizationSlug?: string;
     displayName?: string | null;
+    /** Self-serve must always be sandbox; never create a real tenant this way. */
+    asSandbox?: boolean;
   },
 ): Promise<{
   organization_id: string;
   account_id: string;
   membership_id: string;
   organization_slug: string;
+  tenant_kind: "sandbox" | "real";
   default_agent: {
     agent_id: string;
     key_id: string;
@@ -1088,11 +1092,17 @@ export async function registerSelfServeOrganization(
     [result.account_id],
   );
 
+  const asSandbox = input.asSandbox === true;
+  if (asSandbox) {
+    await applySandboxTenantDefaults(client, result.organization_id);
+  }
+
   return {
     organization_id: result.organization_id,
     account_id: result.account_id,
     membership_id: result.membership_id,
     organization_slug: slug,
+    tenant_kind: asSandbox ? "sandbox" : "real",
     default_agent: result.default_agent,
   };
 }
@@ -1104,12 +1114,18 @@ export async function createOrganizationForAccount(
   input: {
     organizationName: string;
     organizationSlug?: string;
+    /**
+     * When true, org is a Gate 1 sandbox (quotas, expiry, synthetic).
+     * Self-serve must always pass true; only Ops provision creates real tenants.
+     */
+    asSandbox?: boolean;
   },
 ): Promise<{
   organization_id: string;
   organization_slug: string;
   name: string;
   membership_id: string;
+  tenant_kind: "sandbox" | "real";
 }> {
   const acct = await client.query<{ email: string; display_name: string | null }>(
     `SELECT email, display_name FROM account WHERE account_id = $1 AND active = true`,
@@ -1132,11 +1148,17 @@ export async function createOrganizationForAccount(
     plan: "free",
   });
 
+  const asSandbox = input.asSandbox === true;
+  if (asSandbox) {
+    await applySandboxTenantDefaults(client, result.organization_id);
+  }
+
   return {
     organization_id: result.organization_id,
     organization_slug: slug,
     name: input.organizationName.trim(),
     membership_id: result.membership_id,
+    tenant_kind: asSandbox ? "sandbox" : "real",
   };
 }
 

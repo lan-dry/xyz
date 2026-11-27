@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { provisionOrganization, RegisterError } from "./identity.js";
 import { organizationNeedsOnboarding } from "./onboarding.js";
+import { applySandboxTenantDefaults } from "./self-serve-org.js";
 
 export type OAuthProvider = "google" | "github";
 
@@ -97,6 +98,10 @@ export async function registerSelfServeViaOAuth(
     plan: "free",
     deferOnboarding: !input.organizationName?.trim(),
   });
+
+  // OAuth first-time signup is self-serve: always sandbox, never a real tenant.
+  // (Caller must only reach here when allowSelfServeOrgCreate() is true.)
+  await applySandboxTenantDefaults(client, result.organization_id);
 
   accountId = result.account_id;
 

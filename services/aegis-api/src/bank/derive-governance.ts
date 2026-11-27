@@ -310,6 +310,24 @@ export async function deriveGovernanceAttributes(
     holdPlain =
       `Held: first transfer to this beneficiary for the customer, ` +
       `${formatRwf(amount)}, outside business hours (${timeOfDay})`;
+  } else if (attrs.split_payment === true || attrs.split_payment === "true") {
+    holdPlain =
+      "Held: split payment across multiple beneficiaries (counts only activity reported to Aegis)";
+  } else if (
+    attrs.payment_altered === true ||
+    attrs.payment_altered === "true"
+  ) {
+    holdPlain =
+      "Stopped: payment flagged as altered (policy rule stop). Amount changes after a decision token are refused by the execution check";
+  } else if (
+    attrs["screening.sanctions_hit"] === true ||
+    (attrs.screening &&
+      typeof attrs.screening === "object" &&
+      !Array.isArray(attrs.screening) &&
+      (attrs.screening as { sanctions_hit?: unknown }).sanctions_hit === true)
+  ) {
+    holdPlain =
+      "Stopped: sanctions hit. Only Head of Compliance can release with a documented reason";
   }
 
   const aegis = {

@@ -136,6 +136,76 @@ function paramsFromEnvelope(envelope: SignedEnvelope): ExecutableParams | null {
   return rest as ExecutableParams;
 }
 
+async function sealedEventRefsForCase(
+  client: pg.Pool | pg.PoolClient,
+  organizationId: string,
+  caseId: string,
+): Promise<Array<{ event_id: string; event_hash: string; sequence_num: number }>> {
+  // Prefer the prior decision receipt's sealed_events so confirm receipts stay
+  // bound to the same sealed decision event (required for evidence-bundle verify).
+  try {
+    const prior = await client.query<{
+      sealed: Array<{ event_id?: string; event_hash?: string; sequence_num?: number }> | null;
+    }>(
+      `SELECT body->'sealed_events' AS sealed
+       FROM forensic_receipt
+       WHERE organization_id = $1 AND case_id = $2
+         AND outcome IN ('allow', 'released', 'approved', 'executed')
+       ORDER BY seq DESC
+       LIMIT 1`,
+      [organizationId, caseId],
+    );
+    const sealed = prior.rows[0]?.sealed;
+    if (Array.isArray(sealed) && sealed.length > 0) {
+      return sealed
+        .filter(
+          (e): e is { event_id: string; event_hash: string; sequence_num: number } =>
+            typeof e?.event_id === "string" &&
+            typeof e?.event_hash === "string" &&
+            typeof e?.sequence_num === "number",
+        )
+        .map((e) => ({
+          event_id: e.event_id,
+          event_hash: e.event_hash,
+          sequence_num: e.sequence_num,
+        }));
+    }
+  } catch {
+    /* fall through */
+  }
+  try {
+    const ev = await client.query<{
+      event_id: string;
+      event_hash: string;
+      sequence_num: string;
+    }>(
+      `SELECT e.event_id, e.event_hash, e.sequence_num::text
+       FROM bank_case bc
+       JOIN event e
+         ON e.organization_id = bc.organization_id
+        AND e.trace_id = bc.trace_id
+       WHERE bc.organization_id = $1 AND bc.case_id = $2
+         AND e.event_hash IS NOT NULL
+       ORDER BY e.sequence_num DESC
+       LIMIT 1`,
+      [organizationId, caseId],
+    );
+    const row = ev.rows[0];
+    if (row?.event_id && row.event_hash) {
+      return [
+        {
+          event_id: row.event_id,
+          event_hash: row.event_hash,
+          sequence_num: Number(row.sequence_num),
+        },
+      ];
+    }
+  } catch {
+    /* optional */
+  }
+  return [];
+}
+
 async function sealConfirmReceipt(
   client: pg.Pool | pg.PoolClient,
   input: {
@@ -150,6 +220,11 @@ async function sealConfirmReceipt(
 ): Promise<string | undefined> {
   if (!isReceiptSigningConfigured() && !input.signingKey) return undefined;
   try {
+    const sealed_events = await sealedEventRefsForCase(
+      client,
+      input.organizationId,
+      input.caseId,
+    );
     const issued = await issueForensicReceipt(client, {
       organization_id: input.organizationId,
       case_id: input.caseId,
@@ -158,7 +233,7 @@ async function sealConfirmReceipt(
       mode: "enforce",
       matched_rules: [],
       plain_summary: input.plainSummary,
-      sealed_events: [],
+      sealed_events,
       attributes: input.attributes,
       provenance: buildProvenanceBlock({
         source_id: "aegis_executor_confirm",
@@ -184,6 +259,30 @@ async function sealConfirmReceipt(
     );
     return undefined;
   }
+}
+
+function formatExecAmount(value: unknown, currency: unknown): string | null {
+  const n =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : NaN;
+  if (!Number.isFinite(n)) return null;
+  const formatted = Math.round(n).toLocaleString("en-GB");
+  const cur =
+    typeof currency === "string" && currency.trim()
+      ? currency.trim().toUpperCase()
+      : "";
+  return cur ? `${cur} ${formatted}` : formatted;
+}
+
+function amountFromParams(
+  params: Record<string, unknown> | null | undefined,
+  field = "amount",
+): unknown {
+  if (!params || typeof params !== "object") return null;
+  return params[field] ?? null;
 }
 
 async function failMismatch(
@@ -212,6 +311,49 @@ async function failMismatch(
                   ? "bad_signature"
                   : "execution_mismatch";
 
+  const mismatched = extra?.mismatched_fields ?? [];
+  const amountMismatch = mismatched.find((m) => m.field === "amount");
+  const authorisedParams =
+    row?.executable_params && typeof row.executable_params === "object"
+      ? (row.executable_params as Record<string, unknown>)
+      : null;
+  const actualParams =
+    input.params && typeof input.params === "object"
+      ? (input.params as Record<string, unknown>)
+      : null;
+  const approvedAmount =
+    amountMismatch?.authorised ?? amountFromParams(authorisedParams);
+  const attemptedAmount =
+    amountMismatch?.actual ?? amountFromParams(actualParams);
+  const currency =
+    amountFromParams(authorisedParams, "currency") ??
+    amountFromParams(actualParams, "currency");
+  const approvedLabel = formatExecAmount(approvedAmount, currency);
+  const attemptedLabel = formatExecAmount(attemptedAmount, currency);
+  const isParamsMismatch = code === "params_mismatch";
+  const plainSummary =
+    isParamsMismatch && approvedLabel && attemptedLabel
+      ? `Execution refused: amount changed after decision (approved ${approvedLabel}; attempted ${attemptedLabel}). Refused by execution check against the decision token.`
+      : isParamsMismatch
+        ? `Execution refused: ${message}. Refused by execution check against the decision token.`
+        : `Execution mismatch: ${message}`;
+
+  const refusalAttrs: Record<string, unknown> = {
+    failure_code: code,
+    token_id: row?.token_id ?? null,
+    mismatched_fields: mismatched.length > 0 ? mismatched : null,
+    actual_params_hash: input.params ? paramsHash(input.params) : null,
+    authorised_params_hash: row?.params_hash ?? null,
+  };
+  if (isParamsMismatch) {
+    refusalAttrs.refusal_component = "execution_token_check";
+    refusalAttrs.refusal_reason = plainSummary;
+    if (approvedAmount != null) refusalAttrs.approved_amount = approvedAmount;
+    if (attemptedAmount != null) refusalAttrs.attempted_amount = attemptedAmount;
+    if (typeof currency === "string") refusalAttrs.currency = currency;
+    refusalAttrs.execution_refused = true;
+  }
+
   let receiptId: string | undefined;
   if (caseId && row) {
     receiptId = await sealConfirmReceipt(client, {
@@ -219,16 +361,38 @@ async function failMismatch(
       caseId,
       decisionId: `${row.decision_id}:mismatch`,
       outcome: "execution_mismatch",
-      plainSummary: `Execution mismatch: ${message}`,
-      attributes: {
-        failure_code: code,
-        token_id: row.token_id,
-        mismatched_fields: extra?.mismatched_fields ?? null,
-        actual_params_hash: input.params ? paramsHash(input.params) : null,
-        authorised_params_hash: row.params_hash,
-      },
+      plainSummary,
+      attributes: refusalAttrs,
       signingKey: input.signingKey,
     });
+  }
+
+  if (caseId && isParamsMismatch) {
+    try {
+      await client.query(
+        `UPDATE bank_case
+         SET attributes = COALESCE(attributes, '{}'::jsonb) || $3::jsonb,
+             updated_at = now()
+         WHERE organization_id = $1 AND case_id = $2`,
+        [
+          input.organizationId,
+          caseId,
+          JSON.stringify({
+            execution_refused: true,
+            refusal_component: "execution_token_check",
+            refusal_reason: plainSummary,
+            approved_amount: approvedAmount ?? null,
+            attempted_amount: attemptedAmount ?? null,
+            ...(typeof currency === "string" ? { currency } : {}),
+          }),
+        ],
+      );
+    } catch (err) {
+      console.error(
+        "[execution/confirm] bank_case refusal annotate failed",
+        err instanceof Error ? err.message : err,
+      );
+    }
   }
 
   const exc = await recordExecutionException(client, {
@@ -236,10 +400,13 @@ async function failMismatch(
     caseId,
     tokenId: row?.token_id ?? (input.token?.token_id as string | undefined) ?? null,
     kind,
-    reason: message,
+    reason: plainSummary,
     detail: {
       code,
-      mismatched_fields: extra?.mismatched_fields ?? null,
+      mismatched_fields: mismatched.length > 0 ? mismatched : null,
+      approved_amount: approvedAmount ?? null,
+      attempted_amount: attemptedAmount ?? null,
+      refusal_component: isParamsMismatch ? "execution_token_check" : null,
     },
     receiptId: receiptId ?? null,
   });
@@ -247,7 +414,7 @@ async function failMismatch(
   return {
     ok: false,
     code,
-    message,
+    message: plainSummary,
     receipt_id: receiptId,
     exception_id: exc.exception_id,
     ...extra,

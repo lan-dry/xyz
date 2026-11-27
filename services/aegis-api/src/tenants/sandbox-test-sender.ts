@@ -8,6 +8,7 @@ import {
   generateKeyPair,
   keyPairFromSeed,
   signEnvelope,
+  type DecisionToken,
 } from "@salanor/aegis-sdk";
 import type pg from "pg";
 import { handleBankEvent } from "../bank/handle-event.js";
@@ -17,12 +18,18 @@ import {
   encryptBridgePrivateKey,
   isBridgeMasterKeyConfigured,
 } from "../crypto/bridge-key-vault.js";
+import { confirmExecution } from "../execution/confirm.js";
 import { SOURCE_SIGNED_GRADE } from "../sources/grade.js";
 import { getSource, registerSource, RegistryError } from "../sources/registry.js";
 import { verifyAndAcceptEnvelope } from "../sources/verify-and-accept.js";
 import { rejectNonSyntheticPayload } from "./synthetic-guard.js";
 import { markOnboardingStep } from "./onboarding-checklist.js";
 import { ensureSandboxSigningAgent } from "./sandbox-signing.js";
+
+/** Approved vs attempted amounts for the altered-payment execution demo. */
+export const ALTERED_PAYMENT_APPROVED_AMOUNT = 1_200_000;
+/** Clearly higher than approved so the mismatch reads as an inflation attempt. */
+export const ALTERED_PAYMENT_ATTEMPTED_AMOUNT = 9_000_000;
 
 export const SANDBOX_TEST_SOURCE_ID = "src_sandbox_console";
 export const SANDBOX_TEST_KEY_ID = "k_sandbox_console";
@@ -33,6 +40,7 @@ export const SANDBOX_TEST_SCENARIOS = [
   "override",
   "altered_payment",
   "split_payment",
+  "sanctions_hit",
 ] as const;
 
 export type SandboxTestScenario = (typeof SANDBOX_TEST_SCENARIOS)[number];
@@ -91,15 +99,17 @@ export function buildSandboxTestEvent(scenario: string): {
       override_reason: "Synthetic manager override for a held payment",
     };
   } else if (known === "altered_payment") {
+    // Decision allows the approved amount; deliverSandboxTestEvent then confirms
+    // execution with a lower amount so the refusal is the decision-token check
+    // (not the PAY-ALTER policy rule stop).
     event_type = "payment_transfer";
     product = "payment_transfer";
     attributes = {
       ...common,
       product,
-      amount: 900_000,
-      original_amount: 1_200_000,
-      payment_altered: true,
-      alteration: "amount_changed",
+      amount: ALTERED_PAYMENT_APPROVED_AMOUNT,
+      approved_amount: ALTERED_PAYMENT_APPROVED_AMOUNT,
+      attempted_amount: ALTERED_PAYMENT_ATTEMPTED_AMOUNT,
     };
   } else if (known === "split_payment") {
     event_type = "payment_transfer";
@@ -113,6 +123,16 @@ export function buildSandboxTestEvent(scenario: string): {
         { beneficiary_account: "ACCT-DEMO-001", amount: 1_400_000 },
         { beneficiary_account: "ACCT-DEMO-002", amount: 1_000_000 },
       ],
+    };
+  } else if (known === "sanctions_hit") {
+    event_type = "payment_transfer";
+    product = "payment_transfer";
+    attributes = {
+      ...common,
+      product,
+      amount: 1_500_000,
+      screening: { sanctions_hit: true, pep_hit: false },
+      "screening.sanctions_hit": true,
     };
   }
   return {
@@ -189,23 +209,46 @@ async function ensureSandboxSource(
   return { privateKeyB64, nextSeq: source.last_seq + 1 };
 }
 
-export async function deliverSandboxTestEvent(
-  client: pg.PoolClient,
-  organizationId: string,
-  scenario: string,
-): Promise<{
+export type SandboxTestDelivery = {
   scenario: string;
   event: BusinessEvent;
   trace_id: string;
   decision: BankDecisionResponse & { source_signed: true; evidence_grade: "G1" };
-}> {
+  /** Present when altered_payment exercised the decision-token confirm path. */
+  execution_refusal?: {
+    code: string;
+    message: string;
+    receipt_id?: string;
+    exception_id?: string;
+    approved_amount: number;
+    attempted_amount: number;
+    refusal_component: "execution_token_check";
+  };
+};
+
+export async function deliverSandboxTestEvent(
+  client: pg.PoolClient,
+  organizationId: string,
+  scenario: string,
+): Promise<SandboxTestDelivery> {
   const built = buildSandboxTestEvent(scenario);
   const event = built.event;
   const syn = rejectNonSyntheticPayload(event);
   if (syn) {
     throw new SandboxTestSenderError(422, syn.code, syn.message);
   }
-  await ensureSandboxSigningAgent(client, organizationId);
+  const signing = await ensureSandboxSigningAgent(client, organizationId);
+  if (!signing?.agent_id) {
+    throw new SandboxTestSenderError(
+      503,
+      "signing_unavailable",
+      "Sandbox signing is not configured (AEGIS_BRIDGE_MASTER_KEY). Test events cannot be sealed.",
+    );
+  }
+  // Seal requires an agt_… agent id; without it decisions stay provisional and never
+  // create trace/event rows (Live feed, Approvals, and case pages stay empty).
+  event.agent_id = signing.agent_id;
+  event.actor = { type: "agent", id: signing.agent_id };
   const { privateKeyB64, nextSeq } = await ensureSandboxSource(client, organizationId);
   let seq = nextSeq;
   let lastError: SandboxTestSenderError | null = null;
@@ -241,12 +284,27 @@ export async function deliverSandboxTestEvent(
     });
     if (result.ok) {
       await markOnboardingStep(client, organizationId, "send_first_event");
-      return {
+      const sealed =
+        Boolean(result.response.event_hash) &&
+        !result.response.flags?.provisional;
+      if (sealed) {
+        await markOnboardingStep(client, organizationId, "see_sealed");
+      }
+      const delivered: SandboxTestDelivery = {
         scenario: built.scenario,
         event,
         trace_id: String(event.trace_id),
         decision: result.response,
       };
+      if (built.scenario === "altered_payment") {
+        delivered.execution_refusal = await refuseAlteredPaymentAtExecution(
+          client,
+          organizationId,
+          result.response,
+          event,
+        );
+      }
+      return delivered;
     }
     lastError = new SandboxTestSenderError(result.status, result.code, result.message);
     if (result.code !== "seq_replay") break;
@@ -254,4 +312,62 @@ export async function deliverSandboxTestEvent(
     seq = (again?.last_seq ?? seq) + 1;
   }
   throw lastError ?? new SandboxTestSenderError(500, "send_failed", "Test event was not accepted.");
+}
+
+async function refuseAlteredPaymentAtExecution(
+  client: pg.PoolClient,
+  organizationId: string,
+  decision: BankDecisionResponse,
+  event: BusinessEvent,
+): Promise<NonNullable<SandboxTestDelivery["execution_refusal"]>> {
+  if (decision.outcome !== "allow") {
+    throw new SandboxTestSenderError(
+      500,
+      "altered_not_allowed",
+      `Altered-payment demo expected an allow decision before execution confirm; got ${decision.outcome}.`,
+    );
+  }
+  const token = decision.decision_token as DecisionToken | undefined;
+  if (!token || typeof token !== "object" || !token.token_id) {
+    throw new SandboxTestSenderError(
+      503,
+      "decision_token_unavailable",
+      "Altered-payment demo needs a decision token (configure AEGIS_RECEIPT_SIGNING_KEY_B64). Without it this scenario cannot exercise the execution refusal.",
+    );
+  }
+  const attrs =
+    event.attributes && typeof event.attributes === "object"
+      ? (event.attributes as Record<string, unknown>)
+      : {};
+  const confirm = await confirmExecution(client, {
+    organizationId,
+    token,
+    case_id: decision.case_id,
+    params: {
+      amount: ALTERED_PAYMENT_ATTEMPTED_AMOUNT,
+      currency: typeof attrs.currency === "string" ? attrs.currency : "RWF",
+      beneficiary_account:
+        typeof attrs.beneficiary_account === "string"
+          ? attrs.beneficiary_account
+          : "ACCT-DEMO-001",
+      product:
+        typeof attrs.product === "string" ? attrs.product : "payment_transfer",
+    },
+  });
+  if (confirm.ok || confirm.code !== "params_mismatch") {
+    throw new SandboxTestSenderError(
+      500,
+      "altered_confirm_unexpected",
+      `Altered-payment demo expected params_mismatch; got ${confirm.ok ? confirm.code : confirm.code}: ${confirm.ok ? confirm.plain_summary : confirm.message}`,
+    );
+  }
+  return {
+    code: confirm.code,
+    message: confirm.message,
+    receipt_id: confirm.receipt_id,
+    exception_id: confirm.exception_id,
+    approved_amount: ALTERED_PAYMENT_APPROVED_AMOUNT,
+    attempted_amount: ALTERED_PAYMENT_ATTEMPTED_AMOUNT,
+    refusal_component: "execution_token_check",
+  };
 }

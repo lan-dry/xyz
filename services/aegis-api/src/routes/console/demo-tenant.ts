@@ -3,7 +3,7 @@
  * `pnpm pilot:provision-demo-tenant` over HTTP (no direct database access needed).
  *
  *   GET  /v1/console/organization/profile        any session: { name, slug, is_demo }
- *   POST /v1/console/demo-tenant/setup           admin + is_demo: banking pack + 2-minute escalation config
+ *   POST /v1/console/demo-tenant/setup           admin + is_demo: banking pack + configurable escalation
  *   POST /v1/console/demo-tenant/bank-roles      admin + is_demo: map member emails to bank roles
  *   POST /v1/console/demo-tenant/prepare-v4-dual-publish
  *        admin + is_demo: live draft of active pack with dual_publish_required (runbook §4)

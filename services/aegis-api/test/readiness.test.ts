@@ -171,5 +171,31 @@ describe("/ready", () => {
     );
     expect(dev.httpStatus).toBe(200);
     expect((dev.body as Body).checks.tsa).toMatchObject({ configured: false });
+    expect((dev.body as Body).warnings).toContain(
+      "receipt_signing_unset_altered_payment_fails_closed",
+    );
+    expect((dev.body as Body).checks.signing_key).toMatchObject({
+      required_for_altered_payment: true,
+      configured: false,
+    });
+  });
+
+  it("staging without a receipt signing key is not ready (altered payment fails closed)", async () => {
+    const staging = await buildReadiness(
+      deps({
+        env: {
+          AEGIS_ENV: "staging",
+          AEGIS_RECEIPT_KMS_KEY_ID: "",
+          AEGIS_RECEIPT_SIGNING_KEY_B64: "",
+          AEGIS_TSA_URL: "",
+        },
+      }),
+    );
+    expect(staging.httpStatus).toBe(503);
+    expect((staging.body as Body).checks.signing_key).toMatchObject({
+      configured: false,
+      ok: false,
+      required_for_altered_payment: true,
+    });
   });
 });

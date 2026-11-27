@@ -100,6 +100,17 @@ export {
   type RateLimitResult,
 } from "./rate-limit.js";
 export {
+  ALLOW_SELF_SERVE_SANDBOX_ORG_ENV,
+  ALLOW_SELF_SERVE_REAL_ORG_ENV,
+  SELF_SERVE_ORG_REFUSED_CODE,
+  SELF_SERVE_ORG_REFUSED_MESSAGE,
+  allowSelfServeOrgCreate,
+  applySandboxTenantDefaults,
+  orgCreateDailyLimit,
+  orgCreateRateLimitKey,
+  orgCreateRateLimitKeyByEmail,
+} from "./self-serve-org.js";
+export {
   auditAuthLoginDenied,
   auditAuthLoginFailed,
   auditAuthLoginSuccess,

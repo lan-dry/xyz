@@ -139,7 +139,16 @@ export async function postBankEvent(c: Context): Promise<Response> {
     await client.query("BEGIN");
     try {
       if (orgGate.rows[0]?.tenant_kind === "sandbox") {
-        await ensureSandboxSigningAgent(client, auth.organizationId);
+        const signing = await ensureSandboxSigningAgent(
+          client,
+          auth.organizationId,
+        );
+        if (signing?.agent_id && !event.agent_id?.startsWith("agt_")) {
+          event.agent_id = signing.agent_id;
+          if (!event.actor?.id?.startsWith("agt_")) {
+            event.actor = { type: "agent", id: signing.agent_id };
+          }
+        }
       }
       // A bank system replaying events it decided under its own fallback while Aegis was
       // unreachable says so (attributes.decided_without_aegis). That only ever makes the
