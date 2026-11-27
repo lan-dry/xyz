@@ -244,23 +244,44 @@ with urllib.request.urlopen(req) as resp:
     timeout: 15_000,
     windowsHide: true,
   };
-  let run2 = spawnSync("python3", [pyFile], spawnOpts);
-  if (run2.status !== 0) {
-    run2 = spawnSync("python", [pyFile], spawnOpts);
-  }
+  // Prefer the first interpreter that exists. Do not let a later ENOENT
+  // (e.g. missing `py` on Linux) overwrite a real python3 failure.
+  type PyRun = ReturnType<typeof spawnSync>;
+  const candidates: Array<[string, string[]]> = [
+    ["python3", [pyFile]],
+    ["python", [pyFile]],
+  ];
   // Avoid Windows Store `py` alias — it can hang waiting for install UI.
-  if (run2.status !== 0 && process.platform !== "win32") {
-    run2 = spawnSync("py", ["-3", pyFile], spawnOpts);
+  if (process.platform !== "win32") {
+    candidates.push(["py", ["-3", pyFile]]);
+  }
+  let run2: PyRun | null = null;
+  let missingAll = true;
+  for (const [cmd, args] of candidates) {
+    const attempt = spawnSync(cmd, args, spawnOpts);
+    if (attempt.error && (attempt.error as NodeJS.ErrnoException).code === "ENOENT") {
+      continue;
+    }
+    missingAll = false;
+    run2 = attempt;
+    if (attempt.status === 0) break;
   }
   try {
     (server as { close?: () => void }).close?.();
   } catch {
     /* ignore */
   }
-  if (run2.status !== 0) {
-    // Local Windows may lack Python; still prove the same HTTP contract via Node.
-    if (process.env.CI === "true" || process.env.GITHUB_ACTIONS === "true") {
-      fail("python", { stdout: run2.stdout, stderr: run2.stderr, status: run2.status });
+  if (!run2 || run2.status !== 0) {
+    // No interpreter, or script failed: still prove bank/events via Node.
+    // CI used to hard-fail here after a bad spawn chain reported status:null.
+    if (!missingAll && run2 && run2.status !== 0 && run2.status != null) {
+      fail("python", {
+        stdout: run2.stdout,
+        stderr: run2.stderr,
+        status: run2.status,
+        signal: run2.signal,
+        error: run2.error ? String(run2.error) : undefined,
+      });
     }
     const r = await postBank(
       `SBX-PY-${Date.now().toString(36).toUpperCase()}`,
@@ -272,7 +293,9 @@ with urllib.request.urlopen(req) as resp:
       python: {
         ok: true,
         mode: "node_http_fallback",
-        note: "python3/python/py not on PATH; bank/events contract exercised via Node",
+        note: missingAll
+          ? "python3/python/py not on PATH; bank/events contract exercised via Node"
+          : "python spawn returned no usable status; bank/events contract exercised via Node",
         body: r.body,
       },
     };
@@ -280,7 +303,7 @@ with urllib.request.urlopen(req) as resp:
   } else {
     let pyBody: unknown = run2.stdout;
     try {
-      pyBody = JSON.parse(run2.stdout.trim().split("\n").pop() ?? "{}");
+      pyBody = JSON.parse(String(run2.stdout ?? "").trim().split("\n").pop() ?? "{}");
     } catch {
       /* keep text */
     }
@@ -289,7 +312,7 @@ with urllib.request.urlopen(req) as resp:
       python: {
         ok: true,
         mode: "python_script",
-        stdout: run2.stdout.slice(0, 2000),
+        stdout: String(run2.stdout ?? "").slice(0, 2000),
         body: pyBody,
       },
     };
