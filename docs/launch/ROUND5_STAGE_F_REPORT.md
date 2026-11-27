@@ -1,6 +1,6 @@
 # Round 5 — Stage F report
 
-**Status:** In progress (docs + commit hygiene). Stop after PR URL for founder review.
+**Status:** Complete — open PR at compare URL below for founder review (no merge to `main` in this stage).
 
 ## Pre-F attachments (Stage E accepted as API + limited browser)
 
@@ -71,24 +71,26 @@ Track as: **“Full browser stranger path (Stage E follow-up)”** — keep `lau
 ### Commits (`origin/staging..HEAD`)
 
 ```
-f8bf425 Document Round 5 launch readiness for staging sell gate.
-a8de2c8 Fail closed when decision seals cannot be produced.
-e9d3d8b Align console, marketing, and ops UI with Gate 1 sandbox story.
-9baef05 Add demo-fresh, daycheck, and runbook v2 beats for Round 5.
-9b2cd94 Attach Round 5 stranger gate artifacts and runbook screens.
-18420a7 Add Round 5 staging migrate helpers and release-staging checks.
-baebd98 Close Round 5 Stage F report with branch log and founder stop.
+4725451 Finalize Stage F report with PR URL.
+f6f6437 Sync Stage F report commit count after hygiene fix.
 173a65b Fix Stage F report commit hash line in hygiene footer.
+baebd98 Close Round 5 Stage F report with branch log and founder stop.
+18420a7 Add Round 5 staging migrate helpers and release-staging checks.
+9b2cd94 Attach Round 5 stranger gate artifacts and runbook screens.
+9baef05 Add demo-fresh, daycheck, and runbook v2 beats for Round 5.
+e9d3d8b Align console, marketing, and ops UI with Gate 1 sandbox story.
+a8de2c8 Fail closed when decision seals cannot be produced.
+f8bf425 Document Round 5 launch readiness for staging sell gate.
 ```
 
-**Commit count:** 8
+**Commit count:** 10
 
 ### Pull request
 
-- **URL:** Create PR manually (CLI not authenticated in this environment):  
+- **URL:** CLI not authenticated (`gh` / `GH_TOKEN` unset) — create manually:  
   https://github.com/salanor-ltd/salanor/compare/staging...feature/round5-gate1?expand=1  
-- **Suggested title:** Round 5 Gate 1: seal fail-closed, sandbox self-serve, stranger evidence (Stage F)  
-- **Suggested base / head:** `staging` ← `feature/round5-gate1`
+- **Title:** Round 5 Gate 1: seal fail-closed, sandbox self-serve, stranger evidence (Stage F)  
+- **Base / head:** `staging` ← `feature/round5-gate1`
 
 ### Intentionally not committed
 
