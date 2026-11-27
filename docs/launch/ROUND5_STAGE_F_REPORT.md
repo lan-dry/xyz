@@ -71,7 +71,7 @@ Track as: **“Full browser stranger path (Stage E follow-up)”** — keep `lau
 ### Commits (`origin/staging..HEAD`)
 
 ```
-4725451 Finalize Stage F report with PR URL.
+a3e608e Finalize Stage F report with PR URL.
 f6f6437 Sync Stage F report commit count after hygiene fix.
 173a65b Fix Stage F report commit hash line in hygiene footer.
 baebd98 Close Round 5 Stage F report with branch log and founder stop.
