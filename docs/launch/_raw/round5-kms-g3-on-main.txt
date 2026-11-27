@@ -1,0 +1,102 @@
+round5: KMS receipt signer + G3/collector on origin/main
+generated: 2026-11-27
+
+=== git fetch origin main (last lines) ===
+From https://github.com/salanor-ltd/salanor
+ * branch            main       -> FETCH_HEAD
+
+=== git ls-tree -r --name-only origin/main | findstr /i "kms-ed25519 collector" ===
+docs/provenance/COLLECTOR.md
+packages/aegis-collector-pg/eslint.config.mjs
+packages/aegis-collector-pg/package.json
+packages/aegis-collector-pg/src/cli.ts
+packages/aegis-collector-pg/src/collector.ts
+packages/aegis-collector-pg/src/config.ts
+packages/aegis-collector-pg/src/event.ts
+packages/aegis-collector-pg/src/hash.ts
+packages/aegis-collector-pg/src/index.ts
+packages/aegis-collector-pg/src/keystore.ts
+packages/aegis-collector-pg/src/pgoutput.ts
+packages/aegis-collector-pg/src/simulated.ts
+packages/aegis-collector-pg/src/state.ts
+packages/aegis-collector-pg/src/types.ts
+packages/aegis-collector-pg/test/cdc-smoke-txn.mjs
+packages/aegis-collector-pg/test/cdc-smoke.mjs
+packages/aegis-collector-pg/test/collector.test.ts
+packages/aegis-collector-pg/tsconfig.build.json
+packages/aegis-collector-pg/tsconfig.json
+packages/aegis-collector-pg/vitest.config.ts
+services/aegis-api/migrations/010_collector_cdc.sql
+services/aegis-api/src/crypto/kms-ed25519.ts
+services/aegis-api/src/reconciliation/collector-match.ts
+services/aegis-api/src/routes/collector-events.ts
+services/aegis-api/test/collector-cdc.test.ts
+services/aegis-api/test/kms-ed25519.test.ts
+tools/bank-simulator/aegis-collector-pg.config.json
+
+=== origin/main:services/aegis-api/src/crypto/kms-ed25519.ts (first lines, no secrets) ===
+/**
+ * AWS KMS Ed25519 (pure EdDSA) signer for forensic receipts.
+ *
+ * Exact AWS identifiers (do not substitute):
+ *   KeySpec          ECC_NIST_EDWARDS25519
+ *   SigningAlgorithm ED25519_SHA_512
+ *   MessageType      RAW   (pure Ed25519, FIPS 186-5 section 7.6; NOT ED25519_PH_SHA_512)
+ *
+ * A forensic receipt signs the 32-byte SHA-256 digest from receiptSigningDigest()
+ * with pure Ed25519 (noble hashes the message with SHA-512 internally). We pass
+ * those same 32 digest bytes to KMS Sign as the RAW message, so the signature
+ * verifies against the published 32-byte public key in aegis-verify with no
+ * change to the verifier.
+ *
+ * The private key never leaves KMS. Required IAM: kms:Sign and kms:GetPublicKey
+ * on the one key ARN (see docs/KEY_CUSTODY.md).
+ */
+import {
+  GetPublicKeyCommand,
+  KMSClient,
+  SignCommand,
+} from "@aws-sdk/client-kms";
+import * as ed from "@noble/ed25519";
+
+export const KMS_KEY_SPEC = "ECC_NIST_EDWARDS25519" as const; // gitleaks:allow
+
+=== origin/main:services/aegis-api/src/reconciliation/collector-match.ts (first lines) ===
+/**
+ * Stage 6: link independent collector CDC events to application cases.
+ *
+ * Matching compares values, not just case identity:
+ *   hash(amount, currency, beneficiary) from CDC
+ *   vs the same fields from the confirmed / authorised executable params.
+ *
+ * - Match → independently_captured / G3
+ * - No application event → db_change_without_event
+ * - Values differ → db_value_mismatch and NO G3
+ * - Later contradict after G3 → keep sealed history; exception + contradicted_at
+ */
+import type pg from "pg";
+import { paramsHash, type ExecutableParams } from "@salanor/aegis-sdk";
+import {
+  GradeChangeError,
+  getCurrentGrade,
+  recordGradeChange,
+} from "../forensic/case-provenance.js";
+import { gradeRank } from "../sources/provenance.js";
+import { upsertException, type ExceptionRow } from "./exceptions.js";
+
+type Db = pg.Pool | pg.PoolClient;
+
+export type CollectorCdcRow = {
+
+=== DEMO_TENANT_ESCALATION + escalate_after_ms (Demo Bank pack) ===
+services/aegis-api/src/bank/demo-tenant.ts:33-36
+  DEMO_TENANT_ESCALATION = { afterMs: 2 * 60_000, toRole: "head_of_compliance" }
+
+services/aegis-api/src/routes/console/demo-tenant.ts:102-106
+  applyDemoPack(..., { escalation: { afterMs: DEMO_TENANT_ESCALATION.afterMs, toRole: DEMO_TENANT_ESCALATION.toRole } })
+
+services/aegis-api/src/packs/apply-pack.ts:69-76
+  human_approval obligations get escalate_after_ms: options.escalation.afterMs
+
+services/aegis-api/src/bank/approval-context.ts:166-173
+  fallback for demo orgs when obligations omit escalate_after_ms

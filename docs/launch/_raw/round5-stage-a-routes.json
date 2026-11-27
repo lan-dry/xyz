@@ -1,0 +1,57 @@
+{
+  "at": "2026-11-27",
+  "stage": "A",
+  "routes": [
+    {
+      "route": "POST /v1/id/orgs/create",
+      "who": "Signed-in console user (or account bootstrap cookie)",
+      "kind_when_allowed": "sandbox only (asSandbox=true)",
+      "when_flag_off": "403 self_serve_org_disabled",
+      "ops": false
+    },
+    {
+      "route": "POST /v1/id/auth/register",
+      "who": "Anonymous (email + password + company name)",
+      "kind_when_allowed": "sandbox only",
+      "when_flag_off": "403 self_serve_org_disabled",
+      "ops": false
+    },
+    {
+      "route": "OAuth first-time signup (Google/GitHub callback)",
+      "who": "New OAuth user with no account",
+      "kind_when_allowed": "sandbox only (allowSignup follows ALLOW_SELF_SERVE_REAL_ORG)",
+      "when_flag_off": "no_account redirect; no tenant created",
+      "ops": false
+    },
+    {
+      "route": "POST /v1/id/platform/organizations",
+      "who": "Ops with platform:provision (or bootstrap secret)",
+      "kind_when_allowed": "real (default); optional is_demo / is_test",
+      "when_flag_off": "unchanged — Ops still works",
+      "ops": true
+    },
+    {
+      "route": "POST /v1/id/platform/access-requests/:id/approve",
+      "who": "Ops with platform:orgs.write",
+      "kind_when_allowed": "sandbox (tenant_kind=sandbox, quotas, 30-day expiry)",
+      "when_flag_off": "unchanged — Gate 1 path",
+      "ops": true
+    },
+    {
+      "route": "POST /v1/console/sandbox/enable",
+      "who": "Console admin/owner on a real org",
+      "kind_when_allowed": "converts real → sandbox only; sandbox → real refused",
+      "when_flag_off": "unchanged",
+      "ops": false
+    }
+  ],
+  "flag": {
+    "name": "ALLOW_SELF_SERVE_REAL_ORG",
+    "default": false,
+    "note": "When true, self-serve create is allowed but tenants are sandboxes, never real. Name kept per Round 5 prompt."
+  },
+  "evidence": [
+    "docs/launch/_raw/round5-stage-a-tests.txt",
+    "docs/launch/_raw/round5-stage-a-sandbox-kind.txt"
+  ]
+}

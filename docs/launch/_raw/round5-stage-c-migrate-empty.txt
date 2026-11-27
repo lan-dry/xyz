@@ -1,0 +1,24 @@
+status=0
+migrate: using MIGRATION_DATABASE_URL (schema owner)
+Applied migration 001_baseline
+Applied migration 002_witness_root_timestamp
+Applied migration 003_region_and_field_vault
+Applied migration 004_wipe_include_sensitive_field_vault
+Applied migration 005_forensic_receipt_outcome_declined_released
+Applied migration 006_sources
+Applied migration 007_evidence_grade_change
+Applied migration 008_decision_token
+Applied migration 009_reconciliation
+Applied migration 010_collector_cdc
+Applied migration 011_stage7_facts
+Applied migration 012_wipe_disable_update_guards
+Applied migration 013_db_value_mismatch
+Applied migration 014_velocity_indexes
+Applied migration 015_demo_tenant_ops
+Applied migration 016_sandbox_tenant
+Applied migration 017_sandbox_wipe_coverage
+Applied migration 018_record_only_default
+Applied migration 019_sandbox_source_secret
+Applied migration 020_sandbox_reset
+migrate: done
+

@@ -1,0 +1,81 @@
+round5 upgrade 019→020
+target_host=ep-spring-frog-bdszdibv-pooler.c-8.us-east-2.aws.neon.tech
+check_query=SELECT version, applied_at FROM schema_migration ORDER BY version;
+
+=== BEFORE migrate (count=19) ===
+  001_baseline	2026-11-23T14:27:58.323Z
+  002_witness_root_timestamp	2026-11-23T14:27:59.391Z
+  003_region_and_field_vault	2026-11-23T14:28:00.405Z
+  004_wipe_include_sensitive_field_vault	2026-11-23T14:28:01.373Z
+  005_forensic_receipt_outcome_declined_released	2026-11-23T14:28:02.328Z
+  006_sources	2026-11-23T14:28:03.595Z
+  007_evidence_grade_change	2026-11-23T14:28:04.957Z
+  008_decision_token	2026-11-23T14:28:06.189Z
+  009_reconciliation	2026-11-23T14:28:07.452Z
+  010_collector_cdc	2026-11-23T14:28:08.657Z
+  011_stage7_facts	2026-11-23T14:28:09.868Z
+  012_wipe_disable_update_guards	2026-11-23T14:28:10.820Z
+  013_db_value_mismatch	2026-11-23T14:28:11.786Z
+  014_velocity_indexes	2026-11-23T14:28:12.745Z
+  015_demo_tenant_ops	2026-11-23T14:28:14.057Z
+  016_sandbox_tenant	2026-11-23T14:28:15.415Z
+  017_sandbox_wipe_coverage	2026-11-23T14:28:16.626Z
+  018_record_only_default	2026-11-23T14:28:17.619Z
+  019_sandbox_source_secret	2026-11-23T14:28:18.573Z
+
+=== SAMPLE organization ===
+  organization_id=d9d20a74-8ac4-4aa9-9814-373276f3c9d4 slug=r5-upgrade-sandbox tenant_kind=sandbox has_secret=true
+  onboarding_checklist={"first_event":true,"invite_sent":true}
+
+=== SAMPLE sandbox_access_request ===
+  request_id=c43d1b84-57ae-4780-9acb-d93f2a3c05ab status=approved company=R5 Co
+
+=== SAMPLE platform_sandbox_audit ===
+  audit_id=9c53fd36-568b-4bd5-81f9-0445e2d37e05 action=seed_sample
+
+019 column sandbox_source_secret present=true
+platform_reset_sandbox before migrate: absent
+
+=== RUNNING migrate (expect apply 020_sandbox_reset) ===
+  migrate: using MIGRATION_DATABASE_URL (schema owner)
+  migrate: skip 001_baseline (already applied)
+  migrate: skip 002_witness_root_timestamp (already applied)
+  migrate: skip 003_region_and_field_vault (already applied)
+  migrate: skip 004_wipe_include_sensitive_field_vault (already applied)
+  migrate: skip 005_forensic_receipt_outcome_declined_released (already applied)
+  migrate: skip 006_sources (already applied)
+  migrate: skip 007_evidence_grade_change (already applied)
+  migrate: skip 008_decision_token (already applied)
+  migrate: skip 009_reconciliation (already applied)
+  migrate: skip 010_collector_cdc (already applied)
+  migrate: skip 011_stage7_facts (already applied)
+  migrate: skip 012_wipe_disable_update_guards (already applied)
+  migrate: skip 013_db_value_mismatch (already applied)
+  migrate: skip 014_velocity_indexes (already applied)
+  migrate: skip 015_demo_tenant_ops (already applied)
+  migrate: skip 016_sandbox_tenant (already applied)
+  migrate: skip 017_sandbox_wipe_coverage (already applied)
+  migrate: skip 018_record_only_default (already applied)
+  migrate: skip 019_sandbox_source_secret (already applied)
+  Applied migration 020_sandbox_reset
+  migrate: done
+migrate_exit=0
+
+=== AFTER migrate (019+) ===
+  019_sandbox_source_secret	2026-11-23T14:28:18.573Z
+  020_sandbox_reset	2026-11-27T10:24:45.455Z
+020_applied=true
+platform_reset_sandbox args=p_organization_id uuid, p_actor text
+non_sandbox_reset_refused=true (sandbox_reset_refused: salanor-platform is not a sandbox (tenant_kind=real))
+
+=== platform_reset_sandbox(sample sandbox) ===
+  result={"ok":true,"slug":"r5-upgrade-sandbox","row_counts":{"platform_sandbox_audit":1},"organization_id":"d9d20a74-8ac4-4aa9-9814-373276f3c9d4"}
+
+=== organization after reset ===
+  {"slug":"r5-upgrade-sandbox","tenant_kind":"sandbox","onboarding_checklist":{},"has_pack":false,"has_expiry":true}
+
+=== platform_sandbox_audit after (latest 3) ===
+  action=reset actor=round5-upgrade detail={"slug":"r5-upgrade-sandbox","row_counts":{"platform_sandbox_audit":1}}
+
+PASS: upgrade 019→020 verified on disposable branch
+founder_check_query=SELECT version, applied_at FROM schema_migration ORDER BY version;

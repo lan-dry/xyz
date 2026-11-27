@@ -1,14 +1,15 @@
 {
   "ok": true,
-  "at": "2026-11-23T09:07:45.145Z",
+  "at": "2026-11-23T11:55:47.944Z",
   "quickstarts": {
     "curl": {
       "ok": true,
       "status": 200,
       "body": {
-        "case_id": "SBX-CURL-MWT1LWAU",
-        "decision_id": "dec_b84a3da5628f4750",
-        "receipt_id": "rcpt_1f869ef38daa4a44",
+        "case_id": "SBX-CURL-MWT7M08H",
+        "decision_id": "dec_1798b0731ae94a79",
+        "receipt_id": "rcpt_5246cc58787c4370",
+        "trace_id": "tr_curl-quickstart_mwt7m08h",
         "outcome": "allow",
         "mode": "enforce",
         "matched_rules": [],
@@ -25,11 +26,10 @@
           "content_hash": null
         },
         "approval": null,
-        "event_id": "evt_gov_f5212393d6694511",
-        "event_hash": "sha256:6955360f14bfedd330b659d56c1e0cfb2c75df858198e2b1f94c9ade15806212",
+        "event_id": "evt_40d95d997e0f4c7fabdc276c",
+        "event_hash": "1a79deb9e04116d65689f52e30e258e7356785f172a6cc123b9b764d60fa864d",
         "sequence_num": 1,
         "flags": {
-          "provisional": true,
           "evidence_status": "ok"
         }
       }
@@ -38,9 +38,10 @@
       "ok": true,
       "status": 200,
       "body": {
-        "case_id": "SBX-TS-MWT1LWE0",
-        "decision_id": "dec_d30e545e405c4b76",
-        "receipt_id": "rcpt_733b1e5b16e9468c",
+        "case_id": "SBX-TS-MWT7M0D4",
+        "decision_id": "dec_491d7a9ab0574b28",
+        "receipt_id": "rcpt_53d1d2e08bef4492",
+        "trace_id": "tr_ts_1795434948184",
         "outcome": "allow",
         "mode": "enforce",
         "matched_rules": [],
@@ -57,11 +58,10 @@
           "content_hash": null
         },
         "approval": null,
-        "event_id": "evt_gov_17736974cb3a49c3",
-        "event_hash": "sha256:ba0c5b08c7930e0aebaa38864cfdc520c50b1b0a9f08317b591a7df037959986",
-        "sequence_num": 1,
+        "event_id": "evt_ac952bbaa1c04461a5eb9e21",
+        "event_hash": "32dc5df26c631c478dae0d1fab1c198913ff52fdef974f6e4a70ffee09251496",
+        "sequence_num": 2,
         "flags": {
-          "provisional": true,
           "evidence_status": "ok"
         },
         "source_signed": true,
@@ -73,9 +73,10 @@
       "mode": "node_http_fallback",
       "note": "python3/python/py not on PATH; bank/events contract exercised via Node",
       "body": {
-        "case_id": "SBX-PY-MWT1LWQQ",
-        "decision_id": "dec_67362c8d8f2a4d8d",
-        "receipt_id": "rcpt_3d6fab58caca426b",
+        "case_id": "SBX-PY-MWT7M0RS",
+        "decision_id": "dec_ba603311617249e2",
+        "receipt_id": "rcpt_e081650550a7422e",
+        "trace_id": "tr_py-quickstart_mwt7m0rs",
         "outcome": "allow",
         "mode": "enforce",
         "matched_rules": [],
@@ -92,11 +93,10 @@
           "content_hash": null
         },
         "approval": null,
-        "event_id": "evt_gov_2652044094ee4f15",
-        "event_hash": "sha256:ad9cedf86a175824df5e9ba707620681d55b5d66fc54f588f67c5bd09975cea8",
-        "sequence_num": 1,
+        "event_id": "evt_80a386c95b194c3f8780039a",
+        "event_hash": "9f173ab8193570e664b4b5af3822b2a596c9f4202897a4dc3d8ff0e59bbe5b54",
+        "sequence_num": 3,
         "flags": {
-          "provisional": true,
           "evidence_status": "ok"
         }
       }
@@ -106,10 +106,15 @@
       "mode": "doc_contract",
       "image": "ghcr.io/salanor-ltd/aegis-connector:latest",
       "note": "Fresh sandbox + source key registered; image pull is release-pack specific."
+    },
+    "postman": {
+      "ok": true,
+      "mode": "collection_contract",
+      "file": "docs/quickstart/salanor-sandbox.postman_collection.json"
     }
   },
   "sandbox": {
-    "organization_id": "0543111f-5500-4fbc-a0d6-af62d59f1f60",
-    "slug": "qs-mwt1lw8r"
+    "organization_id": "b5d16468-72f3-4f1f-a860-d238ed3dd418",
+    "slug": "qs-mwt7m06h"
   }
 }

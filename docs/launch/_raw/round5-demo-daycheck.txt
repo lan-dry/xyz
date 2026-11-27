@@ -1,0 +1,15 @@
+demo:daycheck
+api=http://127.0.0.1:8088
+id=http://127.0.0.1:8091
+console=http://localhost:3000
+PASS  api_health  HTTP 200
+PASS  api_ready_reachable  HTTP 503 (503 without workers is OK for local)
+PASS  id_health  HTTP 200
+PASS  console_reachable  HTTP 200
+PASS  demo_bank_org  slug=demo-bank is_demo=true tenant_kind=real
+PASS  escalation_configured  rules_with_escalate_after_ms=9
+PASS  demo_bank_memberships  memberships=8
+PASS  persona_file  admin=jlandryf@gmail.com
+PASS  escalation_default_30m  afterMs=1800000 (default)
+
+daycheck OK

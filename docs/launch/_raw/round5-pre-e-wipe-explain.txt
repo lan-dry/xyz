@@ -1,0 +1,58 @@
+Round 5 pre-E — why Stage D demo:fresh looked wrong
+Generated: 2026-11-27
+
+## "Nothing to wipe" while demo-bank still existed in the console
+
+`demo:fresh` step 1 calls `platform_wipe_tenant` only on **MIGRATION_DATABASE_URL**
+(schema OWNER role). Steps 2–3 (provision + seed) talk to the running API, which uses
+**DATABASE_URL** (app role).
+
+Stage D raw `round5-stage-d-demo-fresh.txt` shows:
+
+  === 1/3 wipe Demo Bank ===
+  Nothing to wipe: no organisation with slug demo-bank
+
+but step 2 immediately says Organisation "demo-bank" **already exists**.
+
+That happens when wipe and provision point at **different databases** (or when
+MIGRATION_DATABASE_URL was missing and a **stale shell value** aimed wipe at an
+empty or old Neon branch while DATABASE_URL still hit the laptop’s real Demo Bank).
+
+`demo:fresh` now prints owner vs app DB identity before wipe and defaults
+MIGRATION_DATABASE_URL from DATABASE_URL when unset (with a visible notice).
+
+`tools/demo/tenant-wipe-lib.mts` and `wipe-tenant.mts` document that the app role
+cannot call wipe by design — there is no silent cross-DB fallback.
+
+## Misleading "new organisation id" line
+
+Before pre-E, `demo:fresh` always ended with a hardcoded:
+
+  demo:fresh complete. Demo Bank has a new organisation id (see step 2 output);
+
+even when wipe was a no-op and provision **reused** the same row (`Organisation
+already exists`). That made founders think the id had rotated when it had not.
+
+`demo:fresh.mjs` now prints:
+
+  wiped org id:  … | wipe: no prior Demo Bank row on owner DB
+  new org id:    …
+  organisation id changed (expected after a real wipe). | WARNING … | first provision …
+
+## Proof run after alignment
+
+Raw: `docs/launch/_raw/round5-pre-e-demo-fresh-wipe.txt`
+
+  before wipe: owner_db_org=c3c4db4f-bdae-4c6f-bc99-d86616d40d30
+              api_db_org=c3c4db4f-bdae-4c6f-bc99-d86616d40d30
+  WIPED: demo-bank (c3c4db4f…)
+  after wipe: org gone on owner DB
+
+  Done. Organisation id: a47a217c-097a-439f-83a7-cfaddec4ac07
+  demo:fresh complete.
+    wiped org id:  c3c4db4f-bdae-4c6f-bc99-d86616d40d30
+    new org id:    a47a217c-097a-439f-83a7-cfaddec4ac07
+    organisation id changed (expected after a real wipe).
+
+History seed (59 cases): hold/approve/decline/stop lines — **no** `already decided`
+noise from idempotent replays on an uncleared org.

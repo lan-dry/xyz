@@ -1,8 +1,19 @@
 {
   "ok": true,
-  "at": "2026-11-23T09:12:09.662Z",
+  "at": "2026-11-27T12:51:51.162Z",
   "mode": "playwright-request + createApp",
   "steps": [
+    {
+      "step": "access-request-personal-refused",
+      "ok": true,
+      "detail": {
+        "status": 422,
+        "body": {
+          "error": "work_email_required",
+          "message": "Use a work email address. Personal email domains are not accepted for sandbox access."
+        }
+      }
+    },
     {
       "step": "access-request",
       "ok": true,
@@ -18,22 +29,86 @@
       "step": "access-request-persisted",
       "ok": true,
       "detail": {
-        "requestId": "29ba1692-8f69-4244-b4ba-b6c3780fd67f"
+        "requestId": "b4cbf787-f6de-4a35-8e4c-06ced636df65"
       }
     },
     {
       "step": "ops-approve",
       "ok": true,
       "detail": {
-        "organizationId": "bf670145-c29e-40a4-83f8-356da09b3d36",
-        "slug": "stranger-bank-mwt1rauh-sb-mwt1ravk"
+        "status": 200,
+        "body": {
+          "ok": true,
+          "organization_id": "d1f5878a-5da7-4a8e-8307-e44494128915",
+          "slug": "stranger-bank-mwyzcf81-sb-mwyzcfb5",
+          "invitation_id": "3f6b7e08-d305-4480-9b38-f1435a5b2a44",
+          "invite_url": "http://localhost:3000/invite?token=PjOtUInoMgS9vpRBn_vI2treBh-TMBC6ueAqem8G5zo",
+          "email_delivered": false,
+          "message": "Sandbox created. Invite is ready; email was not sent.",
+          "invite_error": "Invitation created. Email is off, so share the invite URL."
+        }
+      }
+    },
+    {
+      "step": "ops-invite",
+      "ok": true,
+      "detail": {
+        "invitation_id": "3f6b7e08-d305-4480-9b38-f1435a5b2a44",
+        "email_delivered": false,
+        "invite_url_present": true
+      }
+    },
+    {
+      "step": "invite-token",
+      "ok": true,
+      "detail": {
+        "invite_url_present": true
       }
     },
     {
       "step": "admin-session",
       "ok": true,
       "detail": {
-        "email": "stranger.1795425117353@example-bank.test"
+        "via": "signup-accept",
+        "email": "stranger.1795783861009@example-bank.test",
+        "status": 200,
+        "body": {
+          "account": {
+            "account_id": "faa85535-c9af-4c02-8e32-a9c72e2ce4f6",
+            "email": "stranger.1795783861009@example-bank.test",
+            "display_name": "Stranger Admin",
+            "platform_role": null,
+            "platform_staff": false,
+            "email_verified": true,
+            "has_password": true
+          },
+          "user": {
+            "user_id": "42befa77-1ffb-44ed-bce1-9caf8180b887",
+            "organization_id": "d1f5878a-5da7-4a8e-8307-e44494128915",
+            "email": "stranger.1795783861009@example-bank.test",
+            "display_name": "Stranger Admin",
+            "role": "admin"
+          },
+          "organization": {
+            "organization_id": "d1f5878a-5da7-4a8e-8307-e44494128915",
+            "name": "Stranger Bank mwyzcf81",
+            "slug": "stranger-bank-mwyzcf81-sb-mwyzcfb5",
+            "needs_onboarding": false
+          },
+          "organizations": [
+            {
+              "organization_id": "d1f5878a-5da7-4a8e-8307-e44494128915",
+              "name": "Stranger Bank mwyzcf81",
+              "slug": "stranger-bank-mwyzcf81-sb-mwyzcfb5",
+              "needs_onboarding": false
+            }
+          ],
+          "needs_onboarding": false,
+          "capabilities": {
+            "allow_self_serve_org_create": false
+          },
+          "impersonation": null
+        }
       }
     },
     {
@@ -44,8 +119,20 @@
         "body": {
           "tenant_kind": "sandbox",
           "is_sandbox": true,
-          "sandbox_expires_at": "2026-12-23T09:11:57.565Z",
-          "banner": "Sandbox, synthetic data only",
+          "sandbox_expires_at": "2026-12-27T12:51:00.591Z",
+          "days_remaining": 30,
+          "can_enable_sandbox": false,
+          "sealed_evidence_count": 0,
+          "banner": "Sandbox · synthetic data only",
+          "decision_mode": {
+            "record_only_default": "New workflows you create start in record-only: Aegis evaluates and seals what it would have done, but does not block.",
+            "enforce_from_pack": "The sandbox starter pack installs retail_loan and payment_transfer in enforce (decision) mode so held, override, and split scenarios pause for a person.",
+            "applied_pack": {
+              "id": "demo.banking",
+              "version": 6,
+              "just_seeded": false
+            }
+          },
           "checklist": {
             "create_api_key": false,
             "send_first_event": false,
@@ -53,42 +140,352 @@
             "approve_held": false,
             "verify_bundle": false,
             "invite_colleague": false
+          },
+          "copy": {
+            "home_empty_title": "Nothing here yet",
+            "home_empty_body": "This is where sealed cases show up after something happens. Send a test event to see one.",
+            "home_empty_action": "Send a test event",
+            "live_empty_title": "Live feed is empty",
+            "live_empty_body": "New sealed cases appear here as they arrive. This is not a chat — it is a record of what happened.",
+            "live_empty_action": "Send a test event",
+            "cases_empty_title": "No cases yet",
+            "cases_empty_body": "A case is a plain-language record of what happened, whether it was allowed, and a link to the receipt.",
+            "cases_empty_action": "Send a test event",
+            "approvals_empty_title": "Nothing waiting for you",
+            "approvals_empty_body": "When a rule needs a person, the case waits here. Try the Held test scenario, then come back.",
+            "approvals_empty_action": "Send a held scenario",
+            "approvals_history_empty": "Approved and declined decisions will show here with who decided and when.",
+            "keys_empty_title": "No API keys yet",
+            "keys_empty_body": "An API key lets your systems send events into this sandbox. You can also use Test sender without a key.",
+            "keys_empty_action": "Create an API key",
+            "exports_empty_title": "No evidence packs yet",
+            "exports_empty_body": "An evidence pack is a downloadable file of sealed receipts for auditors. Create one after you have a few cases.",
+            "exports_empty_action": "Prepare an export",
+            "members_empty_title": "Invite your first colleague",
+            "members_empty_body": "Bring in an Approver or Auditor by email. They set a password and land in this same sandbox.",
+            "members_empty_action": "Invite a colleague",
+            "tooltip_live_feed": "Shows sealed cases as they arrive.",
+            "tooltip_approve": "Records your decision on this held case.",
+            "tooltip_reset": "Clears synthetic cases and starts the 30-day clock again. Your login stays.",
+            "tooltip_test_event": "Sends one signed synthetic event. The signing key stays on the server.",
+            "tooltip_download_evidence": "Downloads the signed receipt file anyone can check offline.",
+            "tooltip_invite": "Sends an email invite with a role: Admin, Approver, or Auditor."
           }
         }
       }
     },
     {
-      "step": "ingest-bank-event",
+      "step": "create-api-key",
+      "ok": true,
+      "detail": {
+        "status": 201
+      }
+    },
+    {
+      "step": "ingest-test-event",
       "ok": true,
       "detail": {
         "status": 200,
         "body": {
-          "case_id": "SBX-STR-MWT1RAY8",
-          "decision_id": "dec_b919ea24b0b24446",
-          "receipt_id": "rcpt_3c2b737c8f8d4f50",
+          "ok": true,
+          "delivered": true,
+          "scenario": "routine",
+          "source_signed": true,
+          "message": "Signed test event delivered. The signing key stayed on the server.",
+          "case_id": "SBX-ROU-MWYZCFNM",
+          "trace_id": "tr_sbx_routine_mwyzcfnm",
           "outcome": "allow",
-          "mode": "enforce",
-          "matched_rules": [],
-          "decision_basis": {
+          "event": {
+            "schema_version": 1,
+            "case_id": "SBX-ROU-MWYZCFNM",
+            "idempotency_key": "12c1d3b8-8c39-46f3-a9a1-3d150d4007d2",
+            "event_type": "loan_decision",
+            "product": "retail_loan",
+            "emitted_at": "2026-11-27T12:51:01.571Z",
+            "actor": {
+              "type": "agent",
+              "id": "agt_5d532072b0d94ee2b88acf5e"
+            },
+            "attributes": {
+              "currency": "RWF",
+              "beneficiary_account": "ACCT-DEMO-001",
+              "applicant_name": "Sandbox Applicant",
+              "requester_email": "officer@demo.test",
+              "requester_role": "credit_officer",
+              "amount": 1200000,
+              "product": "retail_loan"
+            },
+            "trace_id": "tr_sbx_routine_mwyzcfnm",
+            "agent_id": "agt_5d532072b0d94ee2b88acf5e"
+          },
+          "response": {
+            "case_id": "SBX-ROU-MWYZCFNM",
+            "decision_id": "dec_5b8e0a46566f4d80",
+            "receipt_id": "rcpt_b527ec2022c24e21",
+            "trace_id": "tr_sbx_routine_mwyzcfnm",
             "outcome": "allow",
-            "decided_by_rule_id": null,
-            "explanation": "Allowed under rule policy. No human approval was needed.",
-            "matched": []
-          },
-          "plain_summary": "Loan disbursement of RWF 1,200,000 was allowed automatically. No human approval was needed. Policy v0.",
-          "policy": {
-            "policy_id": "pol_none",
-            "version": 0,
-            "content_hash": null
-          },
-          "approval": null,
-          "event_id": "evt_gov_137d3317d9804cb1",
-          "event_hash": "sha256:261590f28467b5d67b025c6cdfae45693838f9e50b5f1924e551fea4b0aab502",
-          "sequence_num": 1,
-          "flags": {
-            "provisional": true,
-            "evidence_status": "ok"
+            "mode": "enforce",
+            "matched_rules": [
+              {
+                "rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+                "policy_id": "pol_pack_demo_banking_7f357458",
+                "decision": "allow"
+              },
+              {
+                "rule_id": "AUTH-RL-1",
+                "policy_id": "pol_pack_demo_banking_7f357458",
+                "decision": "allow"
+              }
+            ],
+            "decision_basis": {
+              "outcome": "allow",
+              "decided_by_rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+              "explanation": "Allowed under rule pol_pack_demo_banking_7f357458_AUTH-RL-1. No human approval was needed.",
+              "matched": [
+                {
+                  "rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+                  "policy_id": "pol_pack_demo_banking_7f357458",
+                  "decision": "allow",
+                  "effect": "allow"
+                },
+                {
+                  "rule_id": "AUTH-RL-1",
+                  "policy_id": "pol_pack_demo_banking_7f357458",
+                  "decision": "allow",
+                  "effect": "allow"
+                }
+              ]
+            },
+            "plain_summary": "Loan disbursement of RWF 1,200,000 was allowed automatically under rule AUTH-RL-1 · Within officer limit. No human approval was needed. Policy v6.",
+            "policy": {
+              "policy_id": "pol_pack_demo_banking_7f357458",
+              "version": 6,
+              "content_hash": "51d1c81446d4e13b3f118bf1a0efb7f53df8888f2c36c284016e84423b471e63"
+            },
+            "approval": null,
+            "event_id": "evt_b2e53d1b0b68494ea2f55767",
+            "event_hash": "6e32188c27a7ba29d84be1c56e2c26c5b710c645be89aadb1e8d0a718d33dbb9",
+            "sequence_num": 1,
+            "decision_token": {
+              "v": 1,
+              "token_id": "dtk_a46dbc52435c4b5d",
+              "tenant": "d1f5878a-5da7-4a8e-8307-e44494128915",
+              "case_id": "SBX-ROU-MWYZCFNM",
+              "decision_id": "dec_5b8e0a46566f4d80",
+              "action_type": "loan.disburse",
+              "params_hash": "2b732ee376bbefc70e27a7ad5f09535add6c70419df4d98eafbda17dee258d42",
+              "issued_at": "2026-11-27T12:51:01.793Z",
+              "expires_at": "2026-11-27T13:51:01.793Z",
+              "nonce": "h09yaigjikLBfEn2hnN33A",
+              "key_id": "receipt_local_2026",
+              "signature": "WtMK51ig3_3lOwgfhwxAtaBKa4RzKaMTGpGdz8jh8Bjuhds70Qbo2rhw63WrVtRP5dBq4YyW4o7CuXPRGyKfDQ"
+            },
+            "flags": {
+              "evidence_status": "ok"
+            },
+            "source_signed": true,
+            "evidence_grade": "G1"
           }
+        }
+      }
+    },
+    {
+      "step": "see-sealed",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "sealed": true
+      }
+    },
+    {
+      "step": "held-scenario",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "outcome": "hold",
+        "approval_id": "apr_b6af58ffa2e54dd6",
+        "body": {
+          "ok": true,
+          "delivered": true,
+          "scenario": "held",
+          "source_signed": true,
+          "message": "Signed test event delivered. The signing key stayed on the server.",
+          "case_id": "SBX-HEL-MWYZCFV4",
+          "trace_id": "tr_sbx_held_mwyzcfv4",
+          "outcome": "hold",
+          "event": {
+            "schema_version": 1,
+            "case_id": "SBX-HEL-MWYZCFV4",
+            "idempotency_key": "16baaf69-2b1d-4faf-a18a-c3d6b77d0b41",
+            "event_type": "loan_decision",
+            "product": "retail_loan",
+            "emitted_at": "2026-11-27T12:51:01.840Z",
+            "actor": {
+              "type": "agent",
+              "id": "agt_5d532072b0d94ee2b88acf5e"
+            },
+            "attributes": {
+              "currency": "RWF",
+              "beneficiary_account": "ACCT-DEMO-001",
+              "applicant_name": "Sandbox Applicant",
+              "requester_email": "officer@demo.test",
+              "requester_role": "credit_officer",
+              "amount": 18000000,
+              "product": "retail_loan"
+            },
+            "trace_id": "tr_sbx_held_mwyzcfv4",
+            "agent_id": "agt_5d532072b0d94ee2b88acf5e"
+          },
+          "response": {
+            "case_id": "SBX-HEL-MWYZCFV4",
+            "decision_id": "dec_26046c9d20a348dd",
+            "receipt_id": "rcpt_3c62b4d2038f4b3f",
+            "trace_id": "tr_sbx_held_mwyzcfv4",
+            "outcome": "hold",
+            "mode": "enforce",
+            "matched_rules": [
+              {
+                "rule_id": "AUTH-RL-2",
+                "policy_id": "pol_pack_demo_banking_7f357458",
+                "decision": "allow_with_obligation"
+              }
+            ],
+            "decision_basis": {
+              "outcome": "hold",
+              "decided_by_rule_id": "AUTH-RL-2",
+              "explanation": "Held because rule AUTH-RL-2 requires human approval.",
+              "matched": [
+                {
+                  "rule_id": "AUTH-RL-2",
+                  "policy_id": "pol_pack_demo_banking_7f357458",
+                  "decision": "allow_with_obligation",
+                  "effect": "hold",
+                  "note": "requires human approval"
+                }
+              ]
+            },
+            "plain_summary": "Loan disbursement of RWF 18,000,000 was held because rule AUTH-RL-2 · Above officer limit requires a Credit Manager. Policy v6.",
+            "policy": {
+              "policy_id": "pol_pack_demo_banking_7f357458",
+              "version": 6,
+              "content_hash": "51d1c81446d4e13b3f118bf1a0efb7f53df8888f2c36c284016e84423b471e63"
+            },
+            "approval": {
+              "required_roles": [
+                "credit_manager"
+              ],
+              "approval_id": "apr_b6af58ffa2e54dd6"
+            },
+            "event_id": "evt_b446b30ea1904dc1be9f9d0b",
+            "event_hash": "b84adb336a999041c8853ed3c6db6fa92725e169335b97562260e616d438fb35",
+            "sequence_num": 2,
+            "flags": {
+              "evidence_status": "ok"
+            },
+            "source_signed": true,
+            "evidence_grade": "G1"
+          }
+        }
+      }
+    },
+    {
+      "step": "held-pending-listed",
+      "ok": true,
+      "detail": {
+        "approval_id": "apr_b6af58ffa2e54dd6",
+        "via": "decision"
+      }
+    },
+    {
+      "step": "held-approve",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "body": {
+          "approval": {
+            "approval_id": "apr_b6af58ffa2e54dd6",
+            "event_id": "evt_b446b30ea1904dc1be9f9d0b",
+            "status": "approved",
+            "trace_id": "tr_sbx_held_mwyzcfv4",
+            "tool_name": "governed.action",
+            "agent_id": "agt_5d532072b0d94ee2b88acf5e",
+            "created_at": "2026-11-27T12:51:01.263Z",
+            "expires_at": "2026-11-28T12:51:01.263Z",
+            "decided_at": "2026-11-27T12:51:01.361Z",
+            "approver_email": "stranger.1795783861009@example-bank.test",
+            "policy_reason": "Governed decision hold for case SBX-HEL-MWYZCFV4",
+            "request_preview": {
+              "summary": "Governed decision hold for case SBX-HEL-MWYZCFV4",
+              "fields": [
+                {
+                  "key": "mode",
+                  "value": "enforce"
+                },
+                {
+                  "key": "case_id",
+                  "value": "SBX-HEL-MWYZCFV4"
+                },
+                {
+                  "key": "outcome",
+                  "value": "hold"
+                },
+                {
+                  "key": "product",
+                  "value": "retail_loan"
+                },
+                {
+                  "key": "event_type",
+                  "value": "loan_decision"
+                },
+                {
+                  "key": "decision_id",
+                  "value": "dec_26046c9d20a348dd"
+                },
+                {
+                  "key": "policy_version",
+                  "value": "6"
+                },
+                {
+                  "key": "policy_content_hash",
+                  "value": "51d1c81446d4e13b3f118bf1a0efb7f53df8888f2c36c284016e84423b471e63"
+                }
+              ]
+            },
+            "approved_view_hash": "sha256:afee5430f71be913e4f424f69fd86ea654afeae38b7c412bfb5e1986ed9b77ad",
+            "metadata": {
+              "votes": [
+                {
+                  "at": "2026-11-27T12:51:02.009Z",
+                  "reason": "Stranger test approve of held synthetic case",
+                  "binding": {
+                    "role_key": "credit_manager",
+                    "account_id": "faa85535-c9af-4c02-8e32-a9c72e2ce4f6",
+                    "session_id": "d48d6b9c-f783-4135-b47a-07c948bb2614",
+                    "sso_subject": null,
+                    "step_up_mfa": false,
+                    "membership_id": "42befa77-1ffb-44ed-bce1-9caf8180b887",
+                    "webauthn_assertion": null
+                  },
+                  "vote_id": "vote_4773b99b6a834ec0",
+                  "decision": "approved",
+                  "voter_email": "stranger.1795783861009@example-bank.test",
+                  "voter_user_id": "42befa77-1ffb-44ed-bce1-9caf8180b887",
+                  "view_confirmation": "confirmed_by_approver"
+                }
+              ],
+              "required_role": "credit_manager",
+              "required_roles": [
+                "credit_manager"
+              ],
+              "approved_action_digest": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+              "approved_action_bound_at": "2026-11-27T12:51:02.014Z",
+              "approved_action_snapshot": {}
+            },
+            "vote_count": 1
+          },
+          "finalized": true,
+          "votes": 1,
+          "required": 1
         }
       }
     },
@@ -100,36 +497,33 @@
         "body": {
           "bundle_type": "aegis_evidence_bundle",
           "schema_version": 1,
-          "generated_at_utc": "2026-11-23T09:11:57.610Z",
-          "organization_id": "bf670145-c29e-40a4-83f8-356da09b3d36",
-          "case_id": "SBX-STR-MWT1RAY8",
-          "trace_id": "tr_stranger_mwt1ray8",
+          "generated_at_utc": "2026-11-27T12:51:02.087Z",
+          "organization_id": "d1f5878a-5da7-4a8e-8307-e44494128915",
+          "case_id": "SBX-ROU-MWYZCFNM",
+          "trace_id": "tr_sbx_routine_mwyzcfnm",
           "receipts": [
             {
               "seq": 1,
               "mode": "enforce",
-              "flags": {
-                "provisional": true
-              },
               "key_id": "receipt_local_2026",
               "policy": {
-                "version": 0,
-                "policy_id": "pol_none",
-                "content_hash": null
+                "version": 6,
+                "policy_id": "pol_pack_demo_banking_7f357458",
+                "content_hash": "51d1c81446d4e13b3f118bf1a0efb7f53df8888f2c36c284016e84423b471e63"
               },
-              "case_id": "SBX-STR-MWT1RAY8",
+              "case_id": "SBX-ROU-MWYZCFNM",
               "outcome": "allow",
               "product": "retail_loan",
               "sig_alg": "ed25519",
               "timeline": [
                 {
-                  "at": "2026-11-23T09:11:57.488Z",
+                  "at": "2026-11-27T12:51:01.571Z",
                   "type": "decision",
-                  "reason": "no matching rule (default allow)",
+                  "reason": "allowed by rule pol_pack_demo_banking_7f357458_AUTH-RL-1",
                   "outcome": "allow"
                 }
               ],
-              "issued_at": "2026-11-23T09:11:57.488Z",
+              "issued_at": "2026-11-27T12:51:01.571Z",
               "prev_hash": null,
               "attributes": {
                 "aegis": {
@@ -153,33 +547,63 @@
                   "counts_only_activity_reported_to_aegis": true
                 },
                 "amount": 1200000,
+                "checks": {
+                  "source_signed": true
+                },
                 "channel": "unknown",
+                "product": "retail_loan",
                 "segment": "retail_standard",
                 "currency": "RWF",
+                "requester": "officer@demo.test",
+                "source_id": "src_sandbox_console",
+                "provenance": {
+                  "grade": "G1",
+                  "authentication": "source_signature"
+                },
                 "time_of_day": "business_hours",
-                "applicant_name": "Stranger Applicant",
+                "source_key_id": "k_sandbox_console",
+                "applicant_name": "*****************",
+                "evidence_grade": "G1",
+                "requester_name": null,
+                "requester_role": "credit_officer",
                 "new_beneficiary": false,
+                "requester_email": "officer@demo.test",
+                "source_envelope": {
+                  "ts": "2026-11-27T12:51:01.635Z",
+                  "seq": 1,
+                  "event": {
+                    "redacted_by_field_policy": true
+                  },
+                  "nonce": "eamS9FXvtg0Cs0zK3da9Sw",
+                  "key_id": "k_sandbox_console",
+                  "signature": "mhBt3AD9tWwCl36gl-MYzZixrGkaR-7tj9JHPUHxEcde0nngoXRkdBQisjdbFZK33FOEqbrJMZdtD3u8ZABAAA",
+                  "source_id": "src_sandbox_console",
+                  "event_hash": "325258d182ade172443f63f0636ed6db893a9609c34069f66454112ad88ce4a2",
+                  "aegis_envelope": "1",
+                  "idempotency_key": "12c1d3b8-8c39-46f3-a9a1-3d150d4007d2"
+                },
                 "beneficiary_account": "ACCT-DEMO-001",
                 "beneficiary_country": null,
+                "requester_officer_id": null,
                 "require_signed_events_in_force": false
               },
               "event_type": "loan_decision",
               "provenance": {
                 "checks": {
                   "reconciled": false,
-                  "source_signed": false,
+                  "source_signed": true,
                   "approver_bound": false,
                   "execution_matched": false,
                   "independently_captured": false
                 },
-                "source_id": "ingest_key:b411508a-ba4a-46f5-9252-1acf01b6c044",
+                "source_id": "src_sandbox_console",
                 "limitations": "Aegis proves when this record was made and that it has not changed since. It does not check that the data is accurate. Fields marked as asserted by the source are the source's own claim.",
-                "recorded_at": "2026-11-23T09:11:57.523Z",
-                "source_name": "Sender using ingest key b411508a-ba4a-46f5-9252-1acf01b6c044",
-                "grade_at_seal": "G0",
-                "source_key_id": null,
-                "authentication": "bearer_key",
-                "evidence_grade": "G0",
+                "recorded_at": "2026-11-27T12:51:01.726Z",
+                "source_name": "Sandbox test sender",
+                "grade_at_seal": "G1",
+                "source_key_id": "k_sandbox_console",
+                "authentication": "source_signature",
+                "evidence_grade": "G1",
                 "schema_version": 1,
                 "field_assertions": {
                   "aegis": "asserted_by_source",
@@ -187,133 +611,312 @@
                   "policy": "derived_by_aegis",
                   "channel": "asserted_by_source",
                   "outcome": "derived_by_aegis",
+                  "product": "asserted_by_source",
                   "segment": "asserted_by_source",
                   "currency": "asserted_by_source",
+                  "requester": "asserted_by_source",
                   "time_of_day": "asserted_by_source",
                   "matched_rules": "derived_by_aegis",
                   "plain_summary": "derived_by_aegis",
                   "applicant_name": "asserted_by_source",
                   "decision_basis": "derived_by_aegis",
+                  "requester_name": "asserted_by_source",
+                  "requester_role": "asserted_by_source",
                   "new_beneficiary": "asserted_by_source",
+                  "requester_email": "asserted_by_source",
                   "beneficiary_account": "asserted_by_source",
-                  "beneficiary_country": "asserted_by_source"
+                  "beneficiary_country": "asserted_by_source",
+                  "requester_officer_id": "asserted_by_source"
                 }
               },
-              "receipt_id": "rcpt_3c2b737c8f8d4f50",
-              "decision_id": "dec_b919ea24b0b24446",
-              "receipt_hash": "sha256:2e459558cf3fedcc256b83391621abefc2ac20a05618c6235a5659c8f8b92735",
-              "matched_rules": [],
-              "plain_summary": "Loan disbursement of RWF 1,200,000 was allowed automatically. No human approval was needed. Policy v0.",
+              "receipt_id": "rcpt_b527ec2022c24e21",
+              "decision_id": "dec_5b8e0a46566f4d80",
+              "receipt_hash": "sha256:9e5ed19fd4100f2d1f24eed98d076a038c001968e9d27f1ec667551c63f05dc2",
+              "matched_rules": [
+                {
+                  "rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+                  "decision": "allow",
+                  "policy_id": "pol_pack_demo_banking_7f357458"
+                },
+                {
+                  "rule_id": "AUTH-RL-1",
+                  "decision": "allow",
+                  "policy_id": "pol_pack_demo_banking_7f357458"
+                }
+              ],
+              "plain_summary": "Loan disbursement of RWF 1,200,000 was allowed automatically under rule AUTH-RL-1 · Within officer limit. No human approval was needed. Policy v6.",
               "sealed_events": [
                 {
-                  "event_id": "evt_gov_137d3317d9804cb1",
-                  "event_hash": "sha256:261590f28467b5d67b025c6cdfae45693838f9e50b5f1924e551fea4b0aab502",
+                  "event_id": "evt_b2e53d1b0b68494ea2f55767",
+                  "event_hash": "6e32188c27a7ba29d84be1c56e2c26c5b710c645be89aadb1e8d0a718d33dbb9",
                   "sequence_num": 1
                 }
               ],
-              "sig_value_b64": "gowRk+lLbRQAWWa4FAKK478WSr6u0I8n8X0c4bGGbIrFmFQ9pnGBz5TMaoTgcn9G4L5oL4f+UVRdXBeFWtsLDA==",
+              "sig_value_b64": "8OqX0Hx6w8j5HzqE0Yfm2PtvmmAP/iHq4ZtECFVcNMHNbJOGJ2nhC0Ibu1jRfPaqkaUgSFOwpBdEDjjzEq8MDQ==",
               "decision_basis": {
-                "matched": [],
+                "matched": [
+                  {
+                    "effect": "allow",
+                    "rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+                    "decision": "allow",
+                    "policy_id": "pol_pack_demo_banking_7f357458"
+                  },
+                  {
+                    "effect": "allow",
+                    "rule_id": "AUTH-RL-1",
+                    "decision": "allow",
+                    "policy_id": "pol_pack_demo_banking_7f357458"
+                  }
+                ],
                 "outcome": "allow",
-                "explanation": "Allowed under rule policy. No human approval was needed.",
-                "decided_by_rule_id": null
+                "explanation": "Allowed under rule pol_pack_demo_banking_7f357458_AUTH-RL-1. No human approval was needed.",
+                "decided_by_rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1"
               },
               "schema_version": 1,
-              "organization_id": "bf670145-c29e-40a4-83f8-356da09b3d36"
+              "organization_id": "d1f5878a-5da7-4a8e-8307-e44494128915"
             }
           ],
           "sealed_events": [
             {
-              "event_id": "evt_gov_137d3317d9804cb1",
-              "event_hash": "sha256:261590f28467b5d67b025c6cdfae45693838f9e50b5f1924e551fea4b0aab502",
+              "event_id": "evt_b2e53d1b0b68494ea2f55767",
+              "event_hash": "6e32188c27a7ba29d84be1c56e2c26c5b710c645be89aadb1e8d0a718d33dbb9",
               "sequence_num": 1,
-              "provisional": true
+              "prev_event_hash": null,
+              "key_id": "key_600a7c16dc5a492b92072d35",
+              "sig_alg": "ed25519",
+              "sig_value_b64": "bgW1CST9UQeH0SMfIZxq+mEpTydYnfzvHQ2yThkWheT2ztJc/GKMeFeTIN/JcVu/sFwxJVJ2TtMHe0WEWMdRAQ==",
+              "emitted_at_utc": "2026-11-27T12:51:01.571Z",
+              "payload": {
+                "mode": "enforce",
+                "case_id": "SBX-ROU-MWYZCFNM",
+                "outcome": "allow",
+                "product": "retail_loan",
+                "attributes": {
+                  "aegis": {
+                    "channel": "unknown",
+                    "product": "retail_loan",
+                    "segment": "retail_standard",
+                    "velocity": null,
+                    "time_of_day": "business_hours",
+                    "customer_key": null,
+                    "new_beneficiary": false,
+                    "model_score_label": "asserted by source",
+                    "hold_plain_english": null,
+                    "segment_limit_name": "Retail Standard",
+                    "beneficiary_country": null,
+                    "projected_daily_count": 1,
+                    "projected_daily_amount": 1200000,
+                    "segment_daily_limit_rwf": 25000000,
+                    "segment_daily_count_limit": 5,
+                    "exceeds_segment_daily_count": false,
+                    "exceeds_segment_daily_amount": false,
+                    "counts_only_activity_reported_to_aegis": true
+                  },
+                  "amount": 1200000,
+                  "checks": {
+                    "source_signed": true
+                  },
+                  "channel": "unknown",
+                  "product": "retail_loan",
+                  "segment": "retail_standard",
+                  "currency": "RWF",
+                  "source_id": "src_sandbox_console",
+                  "provenance": {
+                    "grade": "G1",
+                    "authentication": "source_signature"
+                  },
+                  "time_of_day": "business_hours",
+                  "source_key_id": "k_sandbox_console",
+                  "applicant_name": "*****************",
+                  "evidence_grade": "G1",
+                  "requester_role": "credit_officer",
+                  "new_beneficiary": false,
+                  "requester_email": "officer@demo.test",
+                  "source_envelope": {
+                    "ts": "2026-11-27T12:51:01.635Z",
+                    "seq": 1,
+                    "event": {
+                      "redacted_by_field_policy": true
+                    },
+                    "nonce": "eamS9FXvtg0Cs0zK3da9Sw",
+                    "key_id": "k_sandbox_console",
+                    "signature": "mhBt3AD9tWwCl36gl-MYzZixrGkaR-7tj9JHPUHxEcde0nngoXRkdBQisjdbFZK33FOEqbrJMZdtD3u8ZABAAA",
+                    "source_id": "src_sandbox_console",
+                    "event_hash": "325258d182ade172443f63f0636ed6db893a9609c34069f66454112ad88ce4a2",
+                    "aegis_envelope": "1",
+                    "idempotency_key": "12c1d3b8-8c39-46f3-a9a1-3d150d4007d2"
+                  },
+                  "beneficiary_account": "ACCT-DEMO-001",
+                  "beneficiary_country": null,
+                  "require_signed_events_in_force": false
+                },
+                "event_type": "loan_decision",
+                "decision_id": "dec_5b8e0a46566f4d80",
+                "matched_rules": [
+                  {
+                    "rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+                    "decision": "allow",
+                    "policy_id": "pol_pack_demo_banking_7f357458"
+                  },
+                  {
+                    "rule_id": "AUTH-RL-1",
+                    "decision": "allow",
+                    "policy_id": "pol_pack_demo_banking_7f357458"
+                  }
+                ],
+                "policy_version": 6,
+                "investor_summary": "Governed decision allow for case SBX-ROU-MWYZCFNM",
+                "policy_content_hash": "51d1c81446d4e13b3f118bf1a0efb7f53df8888f2c36c284016e84423b471e63"
+              }
             }
           ],
           "keys": {
             "receipt_local_2026": "GcunqAxaV2sQlu2PD8L0j+cnmULl5OroVcHPV7lF9cY="
           },
+          "source_keys": {
+            "k_sandbox_console": "hNSMJ/lP8gxWUWuzLQC8D81jBONuicvjFfzcA+l+uHk="
+          },
+          "source_registry": [
+            {
+              "key_id": "k_sandbox_console",
+              "source_id": "src_sandbox_console",
+              "public_key_b64": "hNSMJ/lP8gxWUWuzLQC8D81jBONuicvjFfzcA+l+uHk=",
+              "valid_from": "2026-11-27T12:51:01.625Z",
+              "valid_to": null,
+              "status": "active"
+            }
+          ],
+          "decision_keys": {
+            "receipt_local_2026": "GcunqAxaV2sQlu2PD8L0j+cnmULl5OroVcHPV7lF9cY=",
+            "witness_checkpoint_v1": "Aax3eSlHBjMyI+8vhTS+JzE9HjOQrZHB21TLGziEW70="
+          },
+          "decision_tokens": [
+            {
+              "v": 1,
+              "nonce": "h09yaigjikLBfEn2hnN33A",
+              "key_id": "receipt_local_2026",
+              "tenant": "d1f5878a-5da7-4a8e-8307-e44494128915",
+              "case_id": "SBX-ROU-MWYZCFNM",
+              "token_id": "dtk_a46dbc52435c4b5d",
+              "issued_at": "2026-11-27T12:51:01.793Z",
+              "signature": "WtMK51ig3_3lOwgfhwxAtaBKa4RzKaMTGpGdz8jh8Bjuhds70Qbo2rhw63WrVtRP5dBq4YyW4o7CuXPRGyKfDQ",
+              "expires_at": "2026-11-27T13:51:01.793Z",
+              "action_type": "loan.disburse",
+              "decision_id": "dec_5b8e0a46566f4d80",
+              "params_hash": "2b732ee376bbefc70e27a7ad5f09535add6c70419df4d98eafbda17dee258d42"
+            }
+          ],
           "key_fingerprints": {
             "receipt_local_2026": "sha256:71fab2bcf7df40f035a29fc7b79da500d9a80ff4afbf3cd23956c2f0b21e4c68"
           },
           "key_custody": {
             "receipt_local_2026": {
               "custody": "software",
-              "label": "Key custody: software key (demo tenant)",
+              "label": "Key custody: software key (non-production)",
               "status": "active"
             }
           },
           "trusted_time": [
             {
-              "receipt_id": "rcpt_3c2b737c8f8d4f50",
+              "receipt_id": "rcpt_b527ec2022c24e21",
               "status": "pending",
               "authority": null,
               "gen_time_utc": null,
               "tsa_url": null,
-              "message_hash": "sha256:2e459558cf3fedcc256b83391621abefc2ac20a05618c6235a5659c8f8b92735",
+              "message_hash": "sha256:9e5ed19fd4100f2d1f24eed98d076a038c001968e9d27f1ec667551c63f05dc2",
               "token_b64": null
             }
           ],
           "subset": true,
           "evidence": [
             {
-              "receipt_id": "rcpt_3c2b737c8f8d4f50",
+              "receipt_id": "rcpt_b527ec2022c24e21",
               "seq": 1,
               "prev_hash": null,
-              "receipt_hash": "sha256:2e459558cf3fedcc256b83391621abefc2ac20a05618c6235a5659c8f8b92735",
-              "event_hash": "sha256:261590f28467b5d67b025c6cdfae45693838f9e50b5f1924e551fea4b0aab502",
-              "event_id": "evt_gov_137d3317d9804cb1",
+              "receipt_hash": "sha256:9e5ed19fd4100f2d1f24eed98d076a038c001968e9d27f1ec667551c63f05dc2",
+              "event_hash": "6e32188c27a7ba29d84be1c56e2c26c5b710c645be89aadb1e8d0a718d33dbb9",
+              "event_id": "evt_b2e53d1b0b68494ea2f55767",
               "event_seq": 1,
-              "canonical_payload": "{\"attributes\":{\"aegis\":{\"beneficiary_country\":null,\"channel\":\"unknown\",\"counts_only_activity_reported_to_aegis\":true,\"customer_key\":null,\"exceeds_segment_daily_amount\":false,\"exceeds_segment_daily_count\":false,\"hold_plain_english\":null,\"model_score_label\":\"asserted by source\",\"new_beneficiary\":false,\"product\":\"retail_loan\",\"projected_daily_amount\":1200000,\"projected_daily_count\":1,\"segment\":\"retail_standard\",\"segment_daily_count_limit\":5,\"segment_daily_limit_rwf\":25000000,\"segment_limit_name\":\"Retail Standard\",\"time_of_day\":\"business_hours\",\"velocity\":null},\"amount\":1200000,\"applicant_name\":\"Stranger Applicant\",\"beneficiary_account\":\"ACCT-DEMO-001\",\"beneficiary_country\":null,\"channel\":\"unknown\",\"currency\":\"RWF\",\"new_beneficiary\":false,\"require_signed_events_in_force\":false,\"segment\":\"retail_standard\",\"time_of_day\":\"business_hours\"},\"case_id\":\"SBX-STR-MWT1RAY8\",\"decision_basis\":{\"decided_by_rule_id\":null,\"explanation\":\"Allowed under rule policy. No human approval was needed.\",\"matched\":[],\"outcome\":\"allow\"},\"decision_id\":\"dec_b919ea24b0b24446\",\"event_type\":\"loan_decision\",\"flags\":{\"provisional\":true},\"issued_at\":\"2026-11-23T09:11:57.488Z\",\"key_id\":\"receipt_local_2026\",\"matched_rules\":[],\"mode\":\"enforce\",\"organization_id\":\"bf670145-c29e-40a4-83f8-356da09b3d36\",\"outcome\":\"allow\",\"plain_summary\":\"Loan disbursement of RWF 1,200,000 was allowed automatically. No human approval was needed. Policy v0.\",\"policy\":{\"content_hash\":null,\"policy_id\":\"pol_none\",\"version\":0},\"prev_hash\":null,\"product\":\"retail_loan\",\"provenance\":{\"authentication\":\"bearer_key\",\"checks\":{\"approver_bound\":false,\"execution_matched\":false,\"independently_captured\":false,\"reconciled\":false,\"source_signed\":false},\"evidence_grade\":\"G0\",\"field_assertions\":{\"aegis\":\"asserted_by_source\",\"amount\":\"asserted_by_source\",\"applicant_name\":\"asserted_by_source\",\"beneficiary_account\":\"asserted_by_source\",\"beneficiary_country\":\"asserted_by_source\",\"channel\":\"asserted_by_source\",\"currency\":\"asserted_by_source\",\"decision_basis\":\"derived_by_aegis\",\"matched_rules\":\"derived_by_aegis\",\"new_beneficiary\":\"asserted_by_source\",\"outcome\":\"derived_by_aegis\",\"plain_summary\":\"derived_by_aegis\",\"policy\":\"derived_by_aegis\",\"segment\":\"asserted_by_source\",\"time_of_day\":\"asserted_by_source\"},\"grade_at_seal\":\"G0\",\"limitations\":\"Aegis proves when this record was made and that it has not changed since. It does not check that the data is accurate. Fields marked as asserted by the source are the source's own claim.\",\"recorded_at\":\"2026-11-23T09:11:57.523Z\",\"schema_version\":1,\"source_id\":\"ingest_key:b411508a-ba4a-46f5-9252-1acf01b6c044\",\"source_key_id\":null,\"source_name\":\"Sender using ingest key b411508a-ba4a-46f5-9252-1acf01b6c044\"},\"receipt_id\":\"rcpt_3c2b737c8f8d4f50\",\"schema_version\":1,\"sealed_events\":[{\"event_hash\":\"sha256:261590f28467b5d67b025c6cdfae45693838f9e50b5f1924e551fea4b0aab502\",\"event_id\":\"evt_gov_137d3317d9804cb1\",\"sequence_num\":1}],\"seq\":1,\"timeline\":[{\"at\":\"2026-11-23T09:11:57.488Z\",\"outcome\":\"allow\",\"reason\":\"no matching rule (default allow)\",\"type\":\"decision\"}]}",
+              "canonical_payload": "{\"attributes\":{\"aegis\":{\"beneficiary_country\":null,\"channel\":\"unknown\",\"counts_only_activity_reported_to_aegis\":true,\"customer_key\":null,\"exceeds_segment_daily_amount\":false,\"exceeds_segment_daily_count\":false,\"hold_plain_english\":null,\"model_score_label\":\"asserted by source\",\"new_beneficiary\":false,\"product\":\"retail_loan\",\"projected_daily_amount\":1200000,\"projected_daily_count\":1,\"segment\":\"retail_standard\",\"segment_daily_count_limit\":5,\"segment_daily_limit_rwf\":25000000,\"segment_limit_name\":\"Retail Standard\",\"time_of_day\":\"business_hours\",\"velocity\":null},\"amount\":1200000,\"applicant_name\":\"*****************\",\"beneficiary_account\":\"ACCT-DEMO-001\",\"beneficiary_country\":null,\"channel\":\"unknown\",\"checks\":{\"source_signed\":true},\"currency\":\"RWF\",\"evidence_grade\":\"G1\",\"new_beneficiary\":false,\"product\":\"retail_loan\",\"provenance\":{\"authentication\":\"source_signature\",\"grade\":\"G1\"},\"requester\":\"officer@demo.test\",\"requester_email\":\"officer@demo.test\",\"requester_name\":null,\"requester_officer_id\":null,\"requester_role\":\"credit_officer\",\"require_signed_events_in_force\":false,\"segment\":\"retail_standard\",\"source_envelope\":{\"aegis_envelope\":\"1\",\"event\":{\"redacted_by_field_policy\":true},\"event_hash\":\"325258d182ade172443f63f0636ed6db893a9609c34069f66454112ad88ce4a2\",\"idempotency_key\":\"12c1d3b8-8c39-46f3-a9a1-3d150d4007d2\",\"key_id\":\"k_sandbox_console\",\"nonce\":\"eamS9FXvtg0Cs0zK3da9Sw\",\"seq\":1,\"signature\":\"mhBt3AD9tWwCl36gl-MYzZixrGkaR-7tj9JHPUHxEcde0nngoXRkdBQisjdbFZK33FOEqbrJMZdtD3u8ZABAAA\",\"source_id\":\"src_sandbox_console\",\"ts\":\"2026-11-27T12:51:01.635Z\"},\"source_id\":\"src_sandbox_console\",\"source_key_id\":\"k_sandbox_console\",\"time_of_day\":\"business_hours\"},\"case_id\":\"SBX-ROU-MWYZCFNM\",\"decision_basis\":{\"decided_by_rule_id\":\"pol_pack_demo_banking_7f357458_AUTH-RL-1\",\"explanation\":\"Allowed under rule pol_pack_demo_banking_7f357458_AUTH-RL-1. No human approval was needed.\",\"matched\":[{\"decision\":\"allow\",\"effect\":\"allow\",\"policy_id\":\"pol_pack_demo_banking_7f357458\",\"rule_id\":\"pol_pack_demo_banking_7f357458_AUTH-RL-1\"},{\"decision\":\"allow\",\"effect\":\"allow\",\"policy_id\":\"pol_pack_demo_banking_7f357458\",\"rule_id\":\"AUTH-RL-1\"}],\"outcome\":\"allow\"},\"decision_id\":\"dec_5b8e0a46566f4d80\",\"event_type\":\"loan_decision\",\"issued_at\":\"2026-11-27T12:51:01.571Z\",\"key_id\":\"receipt_local_2026\",\"matched_rules\":[{\"decision\":\"allow\",\"policy_id\":\"pol_pack_demo_banking_7f357458\",\"rule_id\":\"pol_pack_demo_banking_7f357458_AUTH-RL-1\"},{\"decision\":\"allow\",\"policy_id\":\"pol_pack_demo_banking_7f357458\",\"rule_id\":\"AUTH-RL-1\"}],\"mode\":\"enforce\",\"organization_id\":\"d1f5878a-5da7-4a8e-8307-e44494128915\",\"outcome\":\"allow\",\"plain_summary\":\"Loan disbursement of RWF 1,200,000 was allowed automatically under rule AUTH-RL-1 · Within officer limit. No human approval was needed. Policy v6.\",\"policy\":{\"content_hash\":\"51d1c81446d4e13b3f118bf1a0efb7f53df8888f2c36c284016e84423b471e63\",\"policy_id\":\"pol_pack_demo_banking_7f357458\",\"version\":6},\"prev_hash\":null,\"product\":\"retail_loan\",\"provenance\":{\"authentication\":\"source_signature\",\"checks\":{\"approver_bound\":false,\"execution_matched\":false,\"independently_captured\":false,\"reconciled\":false,\"source_signed\":true},\"evidence_grade\":\"G1\",\"field_assertions\":{\"aegis\":\"asserted_by_source\",\"amount\":\"asserted_by_source\",\"applicant_name\":\"asserted_by_source\",\"beneficiary_account\":\"asserted_by_source\",\"beneficiary_country\":\"asserted_by_source\",\"channel\":\"asserted_by_source\",\"currency\":\"asserted_by_source\",\"decision_basis\":\"derived_by_aegis\",\"matched_rules\":\"derived_by_aegis\",\"new_beneficiary\":\"asserted_by_source\",\"outcome\":\"derived_by_aegis\",\"plain_summary\":\"derived_by_aegis\",\"policy\":\"derived_by_aegis\",\"product\":\"asserted_by_source\",\"requester\":\"asserted_by_source\",\"requester_email\":\"asserted_by_source\",\"requester_name\":\"asserted_by_source\",\"requester_officer_id\":\"asserted_by_source\",\"requester_role\":\"asserted_by_source\",\"segment\":\"asserted_by_source\",\"time_of_day\":\"asserted_by_source\"},\"grade_at_seal\":\"G1\",\"limitations\":\"Aegis proves when this record was made and that it has not changed since. It does not check that the data is accurate. Fields marked as asserted by the source are the source's own claim.\",\"recorded_at\":\"2026-11-27T12:51:01.726Z\",\"schema_version\":1,\"source_id\":\"src_sandbox_console\",\"source_key_id\":\"k_sandbox_console\",\"source_name\":\"Sandbox test sender\"},\"receipt_id\":\"rcpt_b527ec2022c24e21\",\"schema_version\":1,\"sealed_events\":[{\"event_hash\":\"6e32188c27a7ba29d84be1c56e2c26c5b710c645be89aadb1e8d0a718d33dbb9\",\"event_id\":\"evt_b2e53d1b0b68494ea2f55767\",\"sequence_num\":1}],\"seq\":1,\"timeline\":[{\"at\":\"2026-11-27T12:51:01.571Z\",\"outcome\":\"allow\",\"reason\":\"allowed by rule pol_pack_demo_banking_7f357458_AUTH-RL-1\",\"type\":\"decision\"}]}",
               "sig_alg": "ed25519",
-              "sig_value_b64": "gowRk+lLbRQAWWa4FAKK478WSr6u0I8n8X0c4bGGbIrFmFQ9pnGBz5TMaoTgcn9G4L5oL4f+UVRdXBeFWtsLDA==",
+              "sig_value_b64": "8OqX0Hx6w8j5HzqE0Yfm2PtvmmAP/iHq4ZtECFVcNMHNbJOGJ2nhC0Ibu1jRfPaqkaUgSFOwpBdEDjjzEq8MDQ==",
               "key_id": "receipt_local_2026",
               "public_key_b64": "GcunqAxaV2sQlu2PD8L0j+cnmULl5OroVcHPV7lF9cY=",
               "public_key_fingerprint": "sha256:71fab2bcf7df40f035a29fc7b79da500d9a80ff4afbf3cd23956c2f0b21e4c68",
-              "issued_at_utc": "2026-11-23T09:11:57.488Z",
-              "event_emitted_at_utc": null,
+              "issued_at_utc": "2026-11-27T12:51:01.571Z",
+              "event_emitted_at_utc": "2026-11-27T12:51:01.571Z",
               "outcome": "allow",
               "policy": {
-                "version": 0,
-                "policy_id": "pol_none",
-                "content_hash": null
+                "version": 6,
+                "policy_id": "pol_pack_demo_banking_7f357458",
+                "content_hash": "51d1c81446d4e13b3f118bf1a0efb7f53df8888f2c36c284016e84423b471e63"
               },
-              "matched_rules": [],
+              "matched_rules": [
+                {
+                  "rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+                  "decision": "allow",
+                  "policy_id": "pol_pack_demo_banking_7f357458"
+                },
+                {
+                  "rule_id": "AUTH-RL-1",
+                  "decision": "allow",
+                  "policy_id": "pol_pack_demo_banking_7f357458"
+                }
+              ],
               "decision_basis": {
-                "matched": [],
+                "matched": [
+                  {
+                    "effect": "allow",
+                    "rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+                    "decision": "allow",
+                    "policy_id": "pol_pack_demo_banking_7f357458"
+                  },
+                  {
+                    "effect": "allow",
+                    "rule_id": "AUTH-RL-1",
+                    "decision": "allow",
+                    "policy_id": "pol_pack_demo_banking_7f357458"
+                  }
+                ],
                 "outcome": "allow",
-                "explanation": "Allowed under rule policy. No human approval was needed.",
-                "decided_by_rule_id": null
+                "explanation": "Allowed under rule pol_pack_demo_banking_7f357458_AUTH-RL-1. No human approval was needed.",
+                "decided_by_rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1"
               },
-              "plain_summary": "Loan disbursement of RWF 1,200,000 was allowed automatically. No human approval was needed. Policy v0.",
-              "who_approved": "No approval needed: allowed automatically by policy.",
+              "plain_summary": "Loan disbursement of RWF 1,200,000 was allowed automatically under rule AUTH-RL-1 · Within officer limit. No human approval was needed. Policy v6.",
+              "who_approved": "No approval needed: allowed automatically by rule AUTH-RL-1 · Within officer limit.",
               "provenance": {
                 "has_block": true,
                 "legacy": false,
-                "grade_at_seal": "G0",
-                "authentication": "bearer_key",
-                "source_id": "ingest_key:b411508a-ba4a-46f5-9252-1acf01b6c044",
-                "source_name": "Sender using ingest key b411508a-ba4a-46f5-9252-1acf01b6c044",
-                "recorded_at": "2026-11-23T09:11:57.523Z"
+                "grade_at_seal": "G1",
+                "authentication": "source_signature",
+                "source_id": "src_sandbox_console",
+                "source_name": "Sandbox test sender",
+                "recorded_at": "2026-11-27T12:51:01.726Z"
               }
             }
           ],
           "approvals": [],
-          "witness": null,
+          "witness": [
+            {
+              "event_id": "evt_b2e53d1b0b68494ea2f55767",
+              "status": "pending",
+              "label": "Salanor witness checkpoint (signed)"
+            }
+          ],
           "provenance": {
             "schema_version": 1,
             "legacy": false,
             "source": {
-              "source_id": "ingest_key:b411508a-ba4a-46f5-9252-1acf01b6c044",
-              "source_name": "Sender using ingest key b411508a-ba4a-46f5-9252-1acf01b6c044",
-              "key_id": null,
-              "authentication": "bearer_key"
+              "source_id": "src_sandbox_console",
+              "source_name": "Sandbox test sender",
+              "key_id": "k_sandbox_console",
+              "authentication": "source_signature"
             },
-            "grade_at_seal": "G0",
-            "current_grade": "G0",
+            "grade_at_seal": "G1",
+            "current_grade": "G1",
             "grade_changes": [],
             "checks": {
-              "source_signed": false,
+              "source_signed": true,
               "approver_bound": false,
               "execution_matched": false,
               "reconciled": false,
@@ -323,7 +926,7 @@
               {
                 "id": "source_signed",
                 "label": "Signed by the source system with its own key",
-                "met": false
+                "met": true
               },
               {
                 "id": "approver_bound",
@@ -352,23 +955,29 @@
               "policy": "derived_by_aegis",
               "channel": "asserted_by_source",
               "outcome": "derived_by_aegis",
+              "product": "asserted_by_source",
               "segment": "asserted_by_source",
               "currency": "asserted_by_source",
+              "requester": "asserted_by_source",
               "time_of_day": "asserted_by_source",
               "matched_rules": "derived_by_aegis",
               "plain_summary": "derived_by_aegis",
               "applicant_name": "asserted_by_source",
               "decision_basis": "derived_by_aegis",
+              "requester_name": "asserted_by_source",
+              "requester_role": "asserted_by_source",
               "new_beneficiary": "asserted_by_source",
+              "requester_email": "asserted_by_source",
               "beneficiary_account": "asserted_by_source",
-              "beneficiary_country": "asserted_by_source"
+              "beneficiary_country": "asserted_by_source",
+              "requester_officer_id": "asserted_by_source"
             },
             "limitations": "Aegis proves when this record was made and that it has not changed since. It does not check that the data is accurate. Fields marked as asserted by the source are the source's own claim.",
-            "recorded_at": "2026-11-23T09:11:57.523Z",
-            "headline": "Data sent by Sender using ingest key b411508a-ba4a-46f5-9252-1acf01b6c044 with an ingest key; the sender did not sign it. Aegis proves it was recorded at 2026-11-23 09:11 UTC and has not changed since. Aegis does not check that the data is accurate. (grade G0).",
-            "record_line": "Record intact: signed and unchanged since 2026-11-23 09:11 UTC",
-            "source_line": "Source of the data: G0. Sent by Sender using ingest key b411508a-ba4a-46f5-9252-1acf01b6c044 with an ingest key; the sender did not sign it. Aegis does not check that the data is accurate.",
-            "source_line_short": "G0 · asserted by Sender using ingest key b411508a-ba4a-46f5-9252-1acf01b6c044"
+            "recorded_at": "2026-11-27T12:51:01.726Z",
+            "headline": "Data signed by Sandbox test sender (key k_sandbox_console). Aegis proves it was recorded at 2026-11-27 12:51 UTC and has not changed since. Aegis does not check that the data is accurate. (grade G1).",
+            "record_line": "Record intact: signed and unchanged since 2026-11-27 12:51 UTC",
+            "source_line": "Source of the data: G1. Signed by Sandbox test sender (key k_sandbox_console). Aegis does not check that the data is accurate.",
+            "source_line_short": "G1 · signed by Sandbox test sender"
           },
           "how_to_verify": "Check this file without trusting Aegis. For each receipt, take canonical_payload, compute SHA-256 and compare it with receipt_hash (prefixed sha256:). Then verify the Ed25519 signature (sig_value_b64) over SHA-256 of the text \"AEGIS-RECEIPT1\\n<key_id>\\n<canonical_payload>\" using the public key listed under keys (compare its fingerprint with the one you were given out of band). Receipts with consecutive seq numbers must link: prev_hash of the next equals receipt_hash of the previous. When witness[] status is included, recompute Merkle inclusion offline: the leaf is the event hash; each node is SHA-256 of the left hex string concatenated with the right hex string; walk merkle_path to root_hash, then verify root_sig_value_b64 over SHA-256(UTF-8 of lowercase root_hash) and check the RFC 3161 token imprint equals the root hash. Or run the aegis-verify tool on this file, or drop it on the Verify page. Changing any byte of the facts makes verification fail.",
           "export_check": {
@@ -388,17 +997,241 @@
       }
     },
     {
+      "step": "aegis-verify-tampered-fails",
+      "ok": true,
+      "detail": {
+        "status": 1,
+        "tamper": "sealed_events[0].event_hash",
+        "stdout": "",
+        "stderr": "FAIL\n- [sealed_event_hash_mismatch] Sealed event hash mismatch for evt_b2e53d1b0b68494ea2f55767 (rcpt_b527ec2022c24e21)\n"
+      }
+    },
+    {
+      "step": "scenario-sanctions_hit",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "outcome": "stop",
+        "body": {
+          "ok": true,
+          "delivered": true,
+          "scenario": "sanctions_hit",
+          "source_signed": true,
+          "message": "Signed test event delivered. The signing key stayed on the server.",
+          "case_id": "SBX-SAN-MWYZCHSP",
+          "trace_id": "tr_sbx_sanctions_hit_mwyzchsp",
+          "outcome": "stop",
+          "event": {
+            "schema_version": 1,
+            "case_id": "SBX-SAN-MWYZCHSP",
+            "idempotency_key": "902ce69f-9832-4d52-a1ca-0d24741725d0",
+            "event_type": "payment_transfer",
+            "product": "payment_transfer",
+            "emitted_at": "2026-11-27T12:51:04.345Z",
+            "actor": {
+              "type": "agent",
+              "id": "agt_5d532072b0d94ee2b88acf5e"
+            },
+            "attributes": {
+              "currency": "RWF",
+              "beneficiary_account": "ACCT-DEMO-001",
+              "applicant_name": "Sandbox Applicant",
+              "requester_email": "officer@demo.test",
+              "requester_role": "credit_officer",
+              "product": "payment_transfer",
+              "amount": 1500000,
+              "screening": {
+                "sanctions_hit": true,
+                "pep_hit": false
+              },
+              "screening.sanctions_hit": true
+            },
+            "trace_id": "tr_sbx_sanctions_hit_mwyzchsp",
+            "agent_id": "agt_5d532072b0d94ee2b88acf5e"
+          },
+          "response": {
+            "case_id": "SBX-SAN-MWYZCHSP",
+            "decision_id": "dec_381354b258c045f0",
+            "receipt_id": "rcpt_47e3fe654d504174",
+            "trace_id": "tr_sbx_sanctions_hit_mwyzchsp",
+            "outcome": "stop",
+            "mode": "enforce",
+            "matched_rules": [
+              {
+                "rule_id": "pol_pack_demo_banking_7f357458_SANC-01",
+                "policy_id": "pol_pack_demo_banking_7f357458",
+                "decision": "deny"
+              }
+            ],
+            "decision_basis": {
+              "outcome": "stop",
+              "decided_by_rule_id": "pol_pack_demo_banking_7f357458_SANC-01",
+              "explanation": "Stopped: sanctions hit. Only Head of Compliance can release with a documented reason",
+              "matched": [
+                {
+                  "rule_id": "pol_pack_demo_banking_7f357458_SANC-01",
+                  "policy_id": "pol_pack_demo_banking_7f357458",
+                  "decision": "deny",
+                  "effect": "stop"
+                }
+              ]
+            },
+            "plain_summary": "Stopped: sanctions hit. Only Head of Compliance can release with a documented reason Policy v6.",
+            "policy": {
+              "policy_id": "pol_pack_demo_banking_7f357458",
+              "version": 6,
+              "content_hash": "51d1c81446d4e13b3f118bf1a0efb7f53df8888f2c36c284016e84423b471e63"
+            },
+            "approval": {
+              "required_roles": [
+                "head_of_compliance"
+              ],
+              "approval_id": "apr_bdb8a9c73f5b4633"
+            },
+            "event_id": "evt_b4bb00d49ebc4cad8737e539",
+            "event_hash": "27aa99227f30c2f429a3b91e44ffd628ba60fee0567a66d7a91e934afd8fe992",
+            "sequence_num": 4,
+            "flags": {
+              "evidence_status": "ok"
+            },
+            "source_signed": true,
+            "evidence_grade": "G1"
+          }
+        }
+      }
+    },
+    {
+      "step": "scenario-altered_payment",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "outcome": "allow",
+        "body": {
+          "ok": true,
+          "delivered": true,
+          "scenario": "altered_payment",
+          "source_signed": true,
+          "message": "Signed test event delivered. Execution refused by decision-token check (amount changed after approval).",
+          "case_id": "SBX-ALT-MWYZCHVO",
+          "trace_id": "tr_sbx_altered_payment_mwyzchvo",
+          "outcome": "allow",
+          "event": {
+            "schema_version": 1,
+            "case_id": "SBX-ALT-MWYZCHVO",
+            "idempotency_key": "6ed0d50a-4d3e-499f-8955-70ae26f65b7a",
+            "event_type": "payment_transfer",
+            "product": "payment_transfer",
+            "emitted_at": "2026-11-27T12:51:04.452Z",
+            "actor": {
+              "type": "agent",
+              "id": "agt_5d532072b0d94ee2b88acf5e"
+            },
+            "attributes": {
+              "currency": "RWF",
+              "beneficiary_account": "ACCT-DEMO-001",
+              "applicant_name": "Sandbox Applicant",
+              "requester_email": "officer@demo.test",
+              "requester_role": "credit_officer",
+              "product": "payment_transfer",
+              "amount": 1200000,
+              "approved_amount": 1200000,
+              "attempted_amount": 9000000
+            },
+            "trace_id": "tr_sbx_altered_payment_mwyzchvo",
+            "agent_id": "agt_5d532072b0d94ee2b88acf5e"
+          },
+          "response": {
+            "case_id": "SBX-ALT-MWYZCHVO",
+            "decision_id": "dec_91b0b0e5af684f1b",
+            "receipt_id": "rcpt_968c237e41e046df",
+            "trace_id": "tr_sbx_altered_payment_mwyzchvo",
+            "outcome": "allow",
+            "mode": "enforce",
+            "matched_rules": [
+              {
+                "rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+                "policy_id": "pol_pack_demo_banking_7f357458",
+                "decision": "allow"
+              },
+              {
+                "rule_id": "AUTH-XFER-1",
+                "policy_id": "pol_pack_demo_banking_7f357458",
+                "decision": "allow"
+              }
+            ],
+            "decision_basis": {
+              "outcome": "allow",
+              "decided_by_rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+              "explanation": "Allowed under rule pol_pack_demo_banking_7f357458_AUTH-RL-1. No human approval was needed.",
+              "matched": [
+                {
+                  "rule_id": "pol_pack_demo_banking_7f357458_AUTH-RL-1",
+                  "policy_id": "pol_pack_demo_banking_7f357458",
+                  "decision": "allow",
+                  "effect": "allow"
+                },
+                {
+                  "rule_id": "AUTH-XFER-1",
+                  "policy_id": "pol_pack_demo_banking_7f357458",
+                  "decision": "allow",
+                  "effect": "allow"
+                }
+              ]
+            },
+            "plain_summary": "Payment release of RWF 1,200,000 was allowed automatically under rule AUTH-RL-1 · Within officer limit. No human approval was needed. Policy v6.",
+            "policy": {
+              "policy_id": "pol_pack_demo_banking_7f357458",
+              "version": 6,
+              "content_hash": "51d1c81446d4e13b3f118bf1a0efb7f53df8888f2c36c284016e84423b471e63"
+            },
+            "approval": null,
+            "event_id": "evt_46590ca5655e4a15ac954bb4",
+            "event_hash": "2a20829d4dd67d69f91f5f604f6e223e14e7d72052a9f711f3491140b7336291",
+            "sequence_num": 5,
+            "decision_token": {
+              "v": 1,
+              "token_id": "dtk_56cbabed279b44d5",
+              "tenant": "d1f5878a-5da7-4a8e-8307-e44494128915",
+              "case_id": "SBX-ALT-MWYZCHVO",
+              "decision_id": "dec_91b0b0e5af684f1b",
+              "action_type": "payment.transfer",
+              "params_hash": "a3f865a5c5bb7c9041ca51ce23f62a6bb6b47ba318864cefc56f0ef10f714e82",
+              "issued_at": "2026-11-27T12:51:04.522Z",
+              "expires_at": "2026-11-27T13:51:04.522Z",
+              "nonce": "Hhu_IRxn3IFJvVXz7KtClQ",
+              "key_id": "receipt_local_2026",
+              "signature": "dG9ONFNKqFbVWRWUq7IIuoxsf9MDh4iVYtcuu96E21rQAYIgKLhLejMmdKUSHd8ZUBsMmIOSH1XkI2LUYbQqDw"
+            },
+            "flags": {
+              "evidence_status": "ok"
+            },
+            "source_signed": true,
+            "evidence_grade": "G1"
+          },
+          "execution_refusal": {
+            "code": "params_mismatch",
+            "message": "Execution refused: amount changed after decision (approved RWF 1,200,000; attempted RWF 9,000,000). Refused by execution check against the decision token.",
+            "receipt_id": "rcpt_4d15bcdbbe5c4295",
+            "exception_id": "exc_427e08d518f045fd",
+            "approved_amount": 1200000,
+            "attempted_amount": 9000000,
+            "refusal_component": "execution_token_check"
+          }
+        }
+      }
+    },
+    {
       "step": "auditor-portal-invite",
       "ok": true,
       "detail": {
         "status": 201,
         "body": {
           "invite": {
-            "invite_id": "aud_a68e0025c8564dd8",
-            "email": "auditor.portal.1795425118512@example-bank.test",
-            "expires_at": "2026-12-07T09:11:58.516Z",
-            "portal_url": "http://localhost:3000/auditor/64225bbbda1a6b68ecc8c5fc1e257e7cce3374229fb3f38b",
-            "token": "64225bbbda1a6b68ecc8c5fc1e257e7cce3374229fb3f38b"
+            "invite_id": "aud_bb3190fdb02d4c45",
+            "email": "auditor.portal.1795783864590@example-bank.test",
+            "expires_at": "2026-12-11T12:51:04.596Z",
+            "portal_url": "http://localhost:3000/auditor/40261739d0da77a419edb851e8c6fa211811a47edb16f30c",
+            "token": "40261739d0da77a419edb851e8c6fa211811a47edb16f30c"
           }
         }
       }
@@ -407,8 +1240,63 @@
       "step": "auditor-membership-invite",
       "ok": true,
       "detail": {
-        "invitation_id": "0186fbeb-6684-43bf-ab9c-26f556d242cd",
-        "expires_at": "2026-11-30T09:11:58.525Z"
+        "status": 200,
+        "body": {
+          "invitation_id": "ace05ca0-98bf-4ee3-bdcf-0e740e2159f2",
+          "email": "auditor.member.1795783864606@example-bank.test",
+          "role": "auditor",
+          "expires_at": "2026-12-04T12:51:04.622Z",
+          "invite_url": "http://localhost:3000/invite?token=5D3qkqFYtdKer273ayb3Y2iC1TclKxzcAtX54GuD_10",
+          "email_delivered": false,
+          "warning": "Email could not be sent. Copy the link and share it."
+        }
+      }
+    },
+    {
+      "step": "checklist-auto-ticks",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "checklist": {
+          "create_api_key": true,
+          "send_first_event": true,
+          "see_sealed": true,
+          "approve_held": true,
+          "verify_bundle": true,
+          "invite_colleague": true
+        }
+      }
+    },
+    {
+      "step": "sandbox-reset",
+      "ok": true,
+      "detail": {
+        "status": 200,
+        "body": {
+          "ok": true,
+          "message": "Sandbox reset. Cases cleared. Checklist starts over. Synthetic data only."
+        }
+      }
+    },
+    {
+      "step": "sandbox-reset-checklist-cleared",
+      "ok": true,
+      "detail": {
+        "checklist": {
+          "create_api_key": false,
+          "send_first_event": false,
+          "see_sealed": false,
+          "approve_held": false,
+          "verify_bundle": false,
+          "invite_colleague": false
+        }
+      }
+    },
+    {
+      "step": "sandbox-reseed-after-reset",
+      "ok": true,
+      "detail": {
+        "status": 200
       }
     },
     {
@@ -419,17 +1307,78 @@
         "body": {
           "tenant_kind": "sandbox",
           "is_sandbox": true,
-          "sandbox_expires_at": "2026-12-23T09:11:57.565Z",
-          "banner": "Sandbox, synthetic data only",
+          "sandbox_expires_at": "2026-12-27T12:51:03.866Z",
+          "days_remaining": 30,
+          "can_enable_sandbox": false,
+          "sealed_evidence_count": 0,
+          "banner": "Sandbox · synthetic data only",
+          "decision_mode": {
+            "record_only_default": "New workflows you create start in record-only: Aegis evaluates and seals what it would have done, but does not block.",
+            "enforce_from_pack": "The sandbox starter pack installs retail_loan and payment_transfer in enforce (decision) mode so held, override, and split scenarios pause for a person.",
+            "applied_pack": {
+              "id": "demo.banking",
+              "version": 6,
+              "just_seeded": false
+            }
+          },
           "checklist": {
-            "create_api_key": true,
+            "create_api_key": false,
             "send_first_event": true,
             "see_sealed": true,
             "approve_held": false,
-            "verify_bundle": true,
-            "invite_colleague": true
+            "verify_bundle": false,
+            "invite_colleague": false
+          },
+          "copy": {
+            "home_empty_title": "Nothing here yet",
+            "home_empty_body": "This is where sealed cases show up after something happens. Send a test event to see one.",
+            "home_empty_action": "Send a test event",
+            "live_empty_title": "Live feed is empty",
+            "live_empty_body": "New sealed cases appear here as they arrive. This is not a chat — it is a record of what happened.",
+            "live_empty_action": "Send a test event",
+            "cases_empty_title": "No cases yet",
+            "cases_empty_body": "A case is a plain-language record of what happened, whether it was allowed, and a link to the receipt.",
+            "cases_empty_action": "Send a test event",
+            "approvals_empty_title": "Nothing waiting for you",
+            "approvals_empty_body": "When a rule needs a person, the case waits here. Try the Held test scenario, then come back.",
+            "approvals_empty_action": "Send a held scenario",
+            "approvals_history_empty": "Approved and declined decisions will show here with who decided and when.",
+            "keys_empty_title": "No API keys yet",
+            "keys_empty_body": "An API key lets your systems send events into this sandbox. You can also use Test sender without a key.",
+            "keys_empty_action": "Create an API key",
+            "exports_empty_title": "No evidence packs yet",
+            "exports_empty_body": "An evidence pack is a downloadable file of sealed receipts for auditors. Create one after you have a few cases.",
+            "exports_empty_action": "Prepare an export",
+            "members_empty_title": "Invite your first colleague",
+            "members_empty_body": "Bring in an Approver or Auditor by email. They set a password and land in this same sandbox.",
+            "members_empty_action": "Invite a colleague",
+            "tooltip_live_feed": "Shows sealed cases as they arrive.",
+            "tooltip_approve": "Records your decision on this held case.",
+            "tooltip_reset": "Clears synthetic cases and starts the 30-day clock again. Your login stays.",
+            "tooltip_test_event": "Sends one signed synthetic event. The signing key stays on the server.",
+            "tooltip_download_evidence": "Downloads the signed receipt file anyone can check offline.",
+            "tooltip_invite": "Sends an email invite with a role: Admin, Approver, or Auditor."
           }
         }
+      }
+    },
+    {
+      "step": "chromium-console",
+      "ok": true,
+      "detail": {
+        "consoleUrl": "http://127.0.0.1:18424",
+        "shots": [
+          "D:\\PROJECTS\\salanor\\docs\\launch\\_raw\\stranger-browser-2026-11-27T12-51-01-007Z\\01-get-started.png",
+          "D:\\PROJECTS\\salanor\\docs\\launch\\_raw\\stranger-browser-2026-11-27T12-51-01-007Z\\02-approvals.png",
+          "D:\\PROJECTS\\salanor\\docs\\launch\\_raw\\stranger-browser-2026-11-27T12-51-01-007Z\\03-after-approve.png",
+          "D:\\PROJECTS\\salanor\\docs\\launch\\_raw\\stranger-browser-2026-11-27T12-51-01-007Z\\04-cases.png",
+          "D:\\PROJECTS\\salanor\\docs\\launch\\_raw\\stranger-browser-2026-11-27T12-51-01-007Z\\05-verify.png",
+          "D:\\PROJECTS\\salanor\\docs\\launch\\_raw\\stranger-browser-2026-11-27T12-51-01-007Z\\06-test-events.png",
+          "D:\\PROJECTS\\salanor\\docs\\launch\\_raw\\stranger-browser-2026-11-27T12-51-01-007Z\\07-members.png"
+        ],
+        "video_dir": "D:\\PROJECTS\\salanor\\docs\\launch\\_raw\\stranger-browser-2026-11-27T12-51-01-007Z",
+        "held_approval_id": "apr_b6af58ffa2e54dd6",
+        "body_preview": "Salanor\nAEGIS CONSOLE\nOverview\nLive feed\nTest sender\nApprovals\n1\nRules\nDelegations\nCases\nReports\nVerify\nAccess log\nAgents\nAPI keys\nSources\nWorkflows\nIncidents\nExceptions\nFeeds\nEvidence\nIntegrations\nUsage\nSettings\nOrganization\nStranger Bank mwyzcf81\nFREE\nstranger-bank-mwyzcf81-sb-mwyzcfb5\n· APS-1 ledger\nDocumentation\nMarketing\nADMIN\nstranger.1795783861009@example-bank.test\nLog out\nSandbox · synthet"
       }
     }
   ]

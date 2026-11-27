@@ -80,7 +80,29 @@ const app = createApp();
 const workEmail = `stranger.${Date.now()}@example-bank.test`;
 const company = `Stranger Bank ${Date.now().toString(36)}`;
 
-// 1) Public access request
+// 0) Personal / free-mail address must be refused before the work-email path
+{
+  const res = await app.request("/v1/public/access-request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      work_email: `person.${Date.now()}@gmail.com`,
+      company: "Personal Laptop Co",
+      role: "Curious",
+      country: "US",
+      use_case: "Trying with a personal address",
+      website: "",
+    }),
+  });
+  const body = await res.json().catch(() => ({}));
+  record(
+    "access-request-personal-refused",
+    res.status === 422 || res.status === 400,
+    { status: res.status, body },
+  );
+}
+
+// 1) Public access request (work email)
 {
   const res = await app.request("/v1/public/access-request", {
     method: "POST",
@@ -341,6 +363,78 @@ let heldApprovalId = "";
     stdout: verify.stdout?.slice(0, 1500),
     stderr: verify.stderr?.slice(0, 1500),
   });
+
+  // Tamper a copy — must fail verification (case_id alone is not checked; flip a verified field).
+  const tamperedPath = resolve(outDir, `stranger-bundle-tampered-${stamp}.json`);
+  const flipHexTail = (hash: string) =>
+    hash.length > 8
+      ? `${hash.slice(0, -1)}${hash.slice(-1) === "a" ? "b" : "a"}`
+      : "sha256:0000000000000000000000000000000000000000000000000000000000000001";
+  let tamperNote = "";
+  try {
+    const parsed = (typeof body === "string" ? JSON.parse(body) : structuredClone(body)) as {
+      receipts?: Array<{ sig_value_b64?: string; sealed_events?: Array<{ event_hash?: string }> }>;
+      sealed_events?: Array<{ event_hash?: string }>;
+    };
+    if (parsed.sealed_events?.[0]?.event_hash) {
+      const before = parsed.sealed_events[0].event_hash;
+      parsed.sealed_events[0].event_hash = flipHexTail(before);
+      tamperNote = "sealed_events[0].event_hash";
+    } else if (parsed.receipts?.[0]?.sealed_events?.[0]?.event_hash) {
+      parsed.receipts[0].sealed_events![0]!.event_hash = "sha256:deadbeef";
+      tamperNote = "receipts[0].sealed_events[0].event_hash";
+    } else if (parsed.receipts?.[0]?.sig_value_b64) {
+      const sig = parsed.receipts[0].sig_value_b64;
+      parsed.receipts[0].sig_value_b64 =
+        sig.length > 4 ? `${sig.slice(0, -2)}XX` : `${sig}XX`;
+      tamperNote = "receipts[0].sig_value_b64";
+    } else {
+      throw new Error("no tamper target in bundle");
+    }
+    writeFileSync(tamperedPath, JSON.stringify(parsed, null, 2));
+  } catch (err) {
+    writeFileSync(
+      tamperedPath,
+      `${typeof body === "string" ? body : JSON.stringify(body)}`,
+    );
+    tamperNote = `fallback: ${err instanceof Error ? err.message : String(err)}`;
+  }
+  const verifyBad = spawnSync(
+    "pnpm",
+    ["exec", "tsx", "tools/aegis-verify/cli.mts", tamperedPath],
+    { cwd: root, encoding: "utf8", shell: true, timeout: 60_000 },
+  );
+  record("aegis-verify-tampered-fails", verifyBad.status !== 0, {
+    status: verifyBad.status,
+    tamper: tamperNote,
+    stdout: verifyBad.stdout?.slice(0, 800),
+    stderr: verifyBad.stderr?.slice(0, 800),
+  });
+}
+
+// 6b) Sanctions + altered-payment scenarios (sandbox test sender)
+{
+  for (const scenario of ["sanctions_hit", "altered_payment"] as const) {
+    const res = await app.request("/v1/console/sandbox/test-events", {
+      method: "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: JSON.stringify({ scenario }),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      outcome?: string;
+      response?: { outcome?: string; execution_refusal?: { code?: string } };
+      error?: string;
+    };
+    const outcome = json.outcome ?? json.response?.outcome ?? "";
+    const ok =
+      res.status === 200 &&
+      (scenario === "sanctions_hit"
+        ? outcome === "stop" || /stop|held/i.test(outcome)
+        : outcome === "allow" ||
+          Boolean(json.response?.execution_refusal) ||
+          /mismatch|refus|stop/i.test(JSON.stringify(json)));
+    record(`scenario-${scenario}`, ok, { status: res.status, outcome, body: json });
+  }
 }
 
 // 7) Case-portal auditor invite
@@ -643,6 +737,18 @@ if (process.env.STRANGER_SKIP_BROWSER?.trim() === "1") {
       await page.waitForTimeout(1_500);
       await shot("04-cases");
 
+      await gotoConsole("/aegis/verify");
+      await page.waitForTimeout(1_200);
+      await shot("05-verify");
+
+      await gotoConsole("/aegis/test-events");
+      await page.waitForTimeout(1_200);
+      await shot("06-test-events");
+
+      await gotoConsole("/aegis/settings/members");
+      await page.waitForTimeout(1_200);
+      await shot("07-members");
+
       const bodyText = await page.locator("body").innerText().catch(() => "");
       note("chromium-console", !/^\s*Loading/i.test(bodyText), {
         consoleUrl,
@@ -707,6 +813,7 @@ if (process.env.STRANGER_SKIP_BROWSER?.trim() === "1") {
 }
 
 const CRITICAL = new Set([
+  "access-request-personal-refused",
   "access-request",
   "access-request-persisted",
   "ops-approve",
@@ -721,6 +828,9 @@ const CRITICAL = new Set([
   "held-approve",
   "evidence-bundle",
   "aegis-verify",
+  "aegis-verify-tampered-fails",
+  "scenario-sanctions_hit",
+  "scenario-altered_payment",
   "auditor-portal-invite",
   "auditor-membership-invite",
   "checklist-auto-ticks",

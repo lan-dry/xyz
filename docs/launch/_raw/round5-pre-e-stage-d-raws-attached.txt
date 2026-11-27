@@ -1,0 +1,23 @@
+round5 pre-E: Stage D raw files named in ROUND5_STAGE_D_REPORT (deliverables)
+generated: 2026-11-27
+
+These three Stage D deliverable raws are on disk under docs/launch/_raw/:
+
+1) round5-demo-daycheck.txt
+   - ends with: daycheck OK
+
+2) round5-stage-d-runbook-walk.txt
+   - ends with: Runbook walk OK.
+
+3) round5-runbook-v2-beats.txt
+   - ends with: v2 beats OK
+
+Also present from Stage D / pre-D (for completeness):
+- round5-stage-d-demo-fresh.txt
+- round5-upgrade-019-to-020.txt
+- round5-kms-g3-on-main.txt
+
+Pre-E wipe proof (new org id, no "already decided"):
+- round5-pre-e-demo-fresh-wipe.txt
+  wiped: c3c4db4f-bdae-4c6f-bc99-d86616d40d30
+  new:    a47a217c-097a-439f-83a7-cfaddec4ac07

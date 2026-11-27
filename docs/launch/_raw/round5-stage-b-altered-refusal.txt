@@ -1,0 +1,20 @@
+scenario=altered_payment
+decision_outcome=allow
+execution_refusal={
+  "code": "params_mismatch",
+  "message": "Execution refused: amount changed after decision (approved RWF 1,200,000; attempted RWF 900,000). Refused by execution check against the decision token.",
+  "receipt_id": "rcpt_11e70b63e51a41af",
+  "exception_id": "exc_3bc9baa780fc4568",
+  "approved_amount": 1200000,
+  "attempted_amount": 900000,
+  "refusal_component": "execution_token_check"
+}
+verifyBundleFile.ok=true
+verifyBundleFile.message=The record is intact and signed by a recognised key.
+mismatch.plain_summary=Execution refused: amount changed after decision (approved RWF 1,200,000; attempted RWF 900,000). Refused by execution check against the decision token.
+mismatch.attributes.approved_amount=1200000
+mismatch.attributes.attempted_amount=900000
+mismatch.attributes.refusal_component=execution_token_check
+aegis-verify:
+OK 2 receipt(s) verified
+

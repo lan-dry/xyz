@@ -1,0 +1,5 @@
+016_sandbox_tenant.sql - tenant_kind sandbox/demo/real, quotas, expiry, access requests, onboarding checklist
+017_sandbox_wipe_coverage.sql - wipe coverage for sandbox audit + decision_token/execution_exception etc; access request FK ON DELETE SET NULL
+018_record_only_default.sql - governed_workflow.record_only default true (new workflows)
+019_sandbox_source_secret.sql - organization.sandbox_source_secret for test-sender key ciphertext
+020_sandbox_reset.sql - platform_reset_sandbox() function for console Reset sandbox

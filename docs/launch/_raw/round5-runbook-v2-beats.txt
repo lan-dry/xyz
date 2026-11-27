@@ -1,0 +1,26 @@
+demo:runbook-v2-beats
+console=http://localhost:3000 api=http://127.0.0.1:8088 sim=http://127.0.0.1:4000
+PASS  signed_in_jlandryf  http://localhost:3000/aegis/traces
+PASS  signed_in_manager  http://localhost:3000/aegis/traces
+PASS  signed_in_head  http://localhost:3000/aegis/traces
+STORY loan_within_limit HTTP 200 outcome=allow
+PASS  beat_routine_story  HTTP 200
+SHOT  01-routine → D:\PROJECTS\salanor\docs\screens\runbook\v2\01-routine.png
+SHOT  01-routine-case → D:\PROJECTS\salanor\docs\screens\runbook\v2\01-routine-case.png
+STORY loan_needs_manager HTTP 200 outcome=hold
+PASS  beat_exception_story  HTTP 200
+SHOT  02-exception-approvals → D:\PROJECTS\salanor\docs\screens\runbook\v2\02-exception-approvals.png
+SHOT  02-exception-case → D:\PROJECTS\salanor\docs\screens\runbook\v2\02-exception-case.png
+STORY sanctions_pep_stop HTTP 200 outcome=stop
+PASS  beat_sanctions_story  HTTP 200
+SHOT  03-sanctions-approvals → D:\PROJECTS\salanor\docs\screens\runbook\v2\03-sanctions-approvals.png
+PASS  beat_sanctions_release  HTTP 200 
+SHOT  03-sanctions-released → D:\PROJECTS\salanor\docs\screens\runbook\v2\03-sanctions-released.png
+SHOT  04-auditor-verify → D:\PROJECTS\salanor\docs\screens\runbook\v2\04-auditor-verify.png
+SHOT  04-auditor-evidence → D:\PROJECTS\salanor\docs\screens\runbook\v2\04-auditor-evidence.png
+PASS  beat_auditor_screens  verify + evidence captured
+honest-limit HTTP 200 [Live] PASS: false signed value accepted (G1 honest limit)
+PASS  beat_honest_limit  HTTP 200 PASS: false signed value accepted (G1 honest limit)
+SHOT  05-honest-limit-live → D:\PROJECTS\salanor\docs\screens\runbook\v2\05-honest-limit-live.png
+
+v2 beats OK

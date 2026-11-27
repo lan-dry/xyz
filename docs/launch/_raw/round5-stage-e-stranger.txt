@@ -1,0 +1,33 @@
+
+> salanor@0.0.0 launch:stranger D:\PROJECTS\salanor
+> pnpm --filter aegis-api exec tsx scripts/run-stranger-test.mts
+
+OK  access-request-personal-refused
+OK  access-request
+OK  access-request-persisted
+[id] sandbox admin invite email: skipped (Transactional email is off. Set AEGIS_EMAIL_ENABLED=1 to send, and use a real inbox (demo.test and example.com are never delivered).)
+OK  ops-approve
+OK  ops-invite
+OK  invite-token
+OK  admin-session
+OK  checklist-status
+OK  create-api-key
+OK  ingest-test-event
+OK  see-sealed
+OK  held-scenario
+OK  held-pending-listed
+OK  held-approve
+OK  evidence-bundle
+OK  aegis-verify
+OK  aegis-verify-tampered-fails
+OK  scenario-sanctions_hit
+OK  scenario-altered_payment
+OK  auditor-portal-invite
+[id] invitation email after create: skipped (Transactional email is off. Set AEGIS_EMAIL_ENABLED=1 to send, and use a real inbox (demo.test and example.com are never delivered).)
+OK  auditor-membership-invite
+OK  checklist-auto-ticks
+OK  sandbox-reset
+OK  sandbox-reset-checklist-cleared
+OK  sandbox-reseed-after-reset
+OK  playwright-request-checklist
+OK  chromium-console

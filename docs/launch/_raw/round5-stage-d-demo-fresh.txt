@@ -1,0 +1,138 @@
+
+> salanor@0.0.0 demo:fresh D:\PROJECTS\salanor
+> node tools/demo/demo-fresh.mjs
+
+demo:fresh for "demo-bank"
+
+=== 1/3 wipe Demo Bank ===
+Nothing to wipe: no organisation with slug demo-bank
+
+=== 2/3 re-provision Demo Bank ===
+Provisioning Demo Bank (demo-bank) on http://127.0.0.1:8088
+
+[1] Organisation
+  Organisation "demo-bank" already exists (is_demo=true, is_test=false).
+
+[2] Admin sign-in
+  Signed in as the organisation admin.
+  require_signed_events already true.
+
+[3] Agents and signing bridge
+  Agent credit-decision ready.
+  Agent payments-gateway ready.
+  Agent customer-data ready.
+  Agent core-banking ready.
+
+[4] Ingest key
+  Ingest key "demo-bank-simulator" replaced from DEMO_BANK_INGEST_KEY (prefix aegis_19). Secret not shown.
+
+[5] Signed sources (Connector keys)
+  src_los/k_los_2026_01_mwn5jeo7: unchanged; private key ‘Â∆ D:\PROJECTS\salanor\.data\connectors\src_los\private.key
+  src_core/k_core_2026_01_mwn5jeqy: unchanged; private key ‘Â∆ D:\PROJECTS\salanor\.data\connectors\src_core\private.key
+  src_pay/k_pay_2026_01_mwn5jesc: unchanged; private key ‘Â∆ D:\PROJECTS\salanor\.data\connectors\src_pay\private.key
+  src_los_redteam/k_los_redteam_2026_01: unchanged; private key ‘Â∆ D:\PROJECTS\salanor\.data\connectors\src_los_redteam\private.key
+  src_bureau/k_bureau_2026_01: unchanged; private key ‘Â∆ D:\PROJECTS\salanor\.data\connectors\src_bureau\private.key
+  src_core_cdc/k_core_cdc_2026_01: unchanged; private key ‘Â∆ D:\PROJECTS\salanor\.data\connectors\src_core_cdc\private.key
+  Connector data dir: D:\PROJECTS\salanor\.data\connectors  (start with: pnpm demo:connectors  or  pnpm bank:up)
+
+[6] Banking pack and escalation
+  Banking pack applied. Held rules VEL-SEG-DAY, BEN-NEW-OFF, CHN-AGT, FRD-SCORE-RET, LN-07, SANC-01, PAY-03, PAY-OVERRIDE, PAY-SPLIT escalate after 30 min to head_of_compliance.
+
+[7] Personas (memberships / invitations)
+  admin      active (organisation admin)
+  officer    active (membership already present)
+  manager    active (membership already present)
+  compliance active (membership already present)
+  fraud      active (membership already present)
+  head       active (membership already present)
+  dpo        active (membership already present)
+  deputy     active (membership already present)
+
+[8] Bank roles
+  Bank roles assigned: 6. Waiting for acceptance: 0.
+
+Done. Organisation id: c3c4db4f-bdae-4c6f-bc99-d86616d40d30
+Console: http://127.0.0.1:3000/aegis
+Next: pnpm pilot:seed-history   (needs AEGIS_INGEST_KEY from step 4, or DEMO_BANK_INGEST_KEY)
+Connectors: pnpm demo:connectors   (LOS :8787; keys in D:\PROJECTS\salanor\.data\connectors)
+
+
+=== 3/3 re-seed history ===
+Seeding Demo Bank history on http://127.0.0.1:8088
+  Cleared Connector state: D:\PROJECTS\salanor\.data\connectors\src_los\state
+  Opening LOS Connector (src_los) for signed ingest‘«™
+  LN-RW-2026-00401  allow allowed
+  LN-RW-2026-00402  allow allowed
+  LN-RW-2026-00403  allow allowed
+  CD-RW-2026-00204  allow allowed
+  LN-RW-2026-00405  hold  already decided
+  LN-RW-2026-00406  hold  already decided
+  LN-RW-2026-00407  hold  held (decider unavailable: no password in the local file, or not permitted)
+  LN-RW-2026-00408  hold  already decided
+  PAY-RW-2026-00809  hold  already decided
+  LN-RW-2026-00410  stop  stopped (hard stop)
+  LN-RW-2026-00411  hold  already decided
+  LN-RW-2026-00412  allow allowed
+  PAY-RW-2026-00813  allow allowed
+  PAY-RW-2026-00814  allow allowed
+  LN-RW-2026-00415  allow allowed
+  PAY-RW-2026-00816  allow allowed
+  PAY-RW-2026-00817  allow allowed
+  LN-RW-2026-00418  allow allowed
+  PAY-RW-2026-00819  allow allowed
+  PAY-RW-2026-00820  allow allowed
+  LN-RW-2026-00421  allow allowed
+  PAY-RW-2026-00822  allow allowed
+  PAY-RW-2026-00823  allow allowed
+  LN-RW-2026-00424  hold  already decided
+  PAY-RW-2026-00825  allow allowed
+  PAY-RW-2026-00826  allow allowed
+  LN-RW-2026-00427  allow allowed
+  PAY-RW-2026-00828  allow allowed
+  PAY-RW-2026-00829  allow allowed
+  LN-RW-2026-00430  allow allowed
+  PAY-RW-2026-00831  allow allowed
+  PAY-RW-2026-00832  stop  already decided
+  LN-RW-2026-00433  allow allowed
+  PAY-RW-2026-00834  allow allowed
+  PAY-RW-2026-00835  allow allowed
+  LN-RW-2026-00436  allow allowed
+  PAY-RW-2026-00837  allow allowed
+  PAY-RW-2026-00838  allow allowed
+  LN-RW-2026-00439  allow allowed
+  PAY-RW-2026-00840  hold  already decided
+  PAY-RW-2026-00841  allow allowed
+  LN-RW-2026-00442  allow allowed
+  PAY-RW-2026-00843  allow allowed
+  PAY-RW-2026-00844  allow allowed
+  LN-RW-2026-00445  allow allowed
+  PAY-RW-2026-00846  allow allowed
+  PAY-RW-2026-00847  allow allowed
+  LN-RW-2026-00448  allow allowed
+  PAY-RW-2026-00849  allow allowed
+  PAY-RW-2026-00850  allow allowed
+  LN-RW-2026-00451  allow allowed
+  PAY-RW-2026-00852  allow allowed
+  PAY-RW-2026-00853  allow allowed
+  LN-RW-2026-00454  allow allowed
+  PAY-RW-2026-00855  allow allowed
+  PAY-RW-2026-00856  allow allowed
+  LN-RW-2026-00457  allow allowed
+  PAY-RW-2026-00858  allow allowed
+  PAY-RW-2026-00859  allow allowed
+
+Done: 59 cases (signed via LOS Connector).
+Open http://127.0.0.1:3000/aegis/traces to browse them.
+
+  Rewrote D:\PROJECTS\salanor\.demo-tenant-local-stack.local.json (ingest_key + personas for this run).
+
+  ============================================================
+  INGEST KEY (generated for this fresh run; shown once).
+  Save it as DEMO_BANK_INGEST_KEY if you want the same key next time:
+
+    DEMO_BANK_INGEST_KEY=[REDACTED]
+  ============================================================
+
+demo:fresh complete. Demo Bank has a new organisation id (see step 2 output); a new ingest key was printed above.
+Local stack tenant file rewritten. Point bank-simulator at its ingest_key / org id.
+
