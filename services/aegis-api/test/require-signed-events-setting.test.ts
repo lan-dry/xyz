@@ -304,6 +304,7 @@ describeIfDb("require_signed_events setting (two-person + seal)", () => {
         case_id: `case-${randomUUID()}`,
         idempotency_key: idem,
         event_type: "generic",
+        agent_id: AGENT,
         emitted_at: new Date().toISOString(),
         attributes: { amount: "10.00", currency: "EUR" },
       },
