@@ -35,6 +35,9 @@ const { createApp } = await import("../src/app.js");
 const { getPool, closePool } = await import("../src/db/pool.js");
 const { createIngestKey } = await import("../src/repo/ingest-keys.js");
 const { registerSource } = await import("../src/sources/registry.js");
+const { ensureSandboxSigningAgentForSlug } = await import(
+  "../src/tenants/sandbox-signing.js"
+);
 const { generateKeyPair, buildEnvelope, signEnvelope } = await import(
   "@salanor/aegis-sdk"
 );
@@ -88,6 +91,18 @@ try {
     key_id: "k_sandbox_los",
     actor: "launch-quickstarts",
   });
+  // source-events seals by actor slug; bank/events can mint sandbox-default.
+  // Docs use actor.id "ts-quickstart" — provision that slug with a bridge key.
+  const tsAgent = await ensureSandboxSigningAgentForSlug(
+    client,
+    orgId,
+    "ts-quickstart",
+    "TS quickstart agent",
+    slug,
+  );
+  if (!tsAgent) {
+    fail("setup", "AEGIS_BRIDGE_MASTER_KEY required to mint ts-quickstart agent");
+  }
 } finally {
   client.release();
 }
