@@ -13,9 +13,9 @@ Honest status after **Round 5 Stages A–E** (API stranger gate green; full brow
 | 7 | Managed key default / REQUIRE_MANAGED_KEY | **Partly verified** | Guards + `/ready` signing_key; live KMS flip = founder after `pnpm smoke:kms` |
 | 8 | Secrets hygiene / ENV.md | **Partly verified** | `ENV.md`; `SECRETS_ROTATION.md` (incl. bridge master + receipt seed); gitleaks in quality-gate |
 | 9 | Sandbox tenant + Ops + expiry | **Verified** (code + migrate evidence) | Migrations **016–020**; upgrade 019→020 raw `_raw/round5-upgrade-019-to-020.txt`; banner; synthetic guard; reset (020) |
-| 10 | Sign-up approval + email verify | **Verified** (code + stranger API) | `/request-access` → Ops approve → invite; personal email refused in stranger; email optional until `AEGIS_EMAIL_ENABLED=1` |
+| 10 | Sign-up approval + email verify | **Partly verified** | `/request-access` → Ops approve → invite; personal email refused in stranger. **Missing:** email verification before first sign-in (mail path optional until `AEGIS_EMAIL_ENABLED=1`; not enforced as a gate) |
 | 11 | Onboarding + test sender + quickstarts | **Verified** (code + CI) | Checklist; test sender scenarios; `pnpm launch:quickstarts` in quality-gate |
-| 12 | Stranger test | **Verified** (API gate + limited browser) | `pnpm launch:stranger` **blocks CI** (`.github/workflows/quality-gate.yml`, `STRANGER_SKIP_BROWSER=1`). Local: `_raw/stranger-run-latest.json` ok; limited Chromium `_raw/stranger-browser-latest.json`. **Full browser funnel = follow-up** (~2–3 days). Report: `ROUND5_STAGE_E_REPORT.md` |
+| 12 | Stranger test | **Partly verified** | `pnpm launch:stranger` **blocks CI** (`.github/workflows/quality-gate.yml`, `STRANGER_SKIP_BROWSER=1`). Local API + limited Chromium: `_raw/stranger-run-latest.json`, `_raw/stranger-browser-latest.json`. Report: `ROUND5_STAGE_E_REPORT.md`. **Missing:** full browser funnel; outsider (human stranger) write-up |
 
 ## Gate 2 (code-only)
 
