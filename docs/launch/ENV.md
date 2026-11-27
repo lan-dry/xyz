@@ -16,6 +16,7 @@ Complete list of deployment variables for Gate 0 / Gate 1. Never commit real val
 | `REQUIRE_MANAGED_KEY` | Gate 0 | `true` refuses software keys |
 | `AEGIS_RECEIPT_KEY_ID` | recommended | Public key id on receipts |
 | `AEGIS_BRIDGE_MASTER_KEY` | yes | Encrypts bridge keys |
+| `DEMO_TENANT_ESCALATE_AFTER_MS` | Demo Bank | Held-approval escalation window in ms (default `1800000` = 30 minutes). Shorter values for tests / `prove-escalation`. |
 | `CONSOLE_ORIGIN` / `CONSOLE_PUBLIC_URL` | yes | Console CORS / links |
 | `INGEST_RATE_LIMIT_PER_MIN` | no | Default 300 |
 | `INGEST_MAX_BODY_BYTES` | no | Default 262144 |
@@ -39,6 +40,11 @@ Complete list of deployment variables for Gate 0 / Gate 1. Never commit real val
 | `RESEND_API_KEY` | email | Invites / verify |
 | `PLATFORM_BOOTSTRAP_SECRET` | ops | Platform automation |
 | `AUTH_SECRET` | sessions | Cookie signing |
+| `ALLOW_SELF_SERVE_SANDBOX_ORG` | no | Default off. When `true`/`1`, console Create organization / register may create a **sandbox** tenant only (never `real`). Ops provision is unchanged. |
+| `ALLOW_SELF_SERVE_REAL_ORG` | no | **Deprecated alias** for `ALLOW_SELF_SERVE_SANDBOX_ORG`. Prefer the new name. |
+| `ORG_CREATE_RATE_LIMIT_PER_USER_PER_DAY` | no | Default 3 self-serve org creates per account/email per day |
+| `NEXT_PUBLIC_ALLOW_SELF_SERVE_SANDBOX_ORG` | console | Mirror of the server flag so signup/create UI can hide the form |
+| `NEXT_PUBLIC_ALLOW_SELF_SERVE_REAL_ORG` | console | Deprecated alias for `NEXT_PUBLIC_ALLOW_SELF_SERVE_SANDBOX_ORG` |
 
 ## Bank simulator
 
@@ -54,3 +60,5 @@ Complete list of deployment variables for Gate 0 / Gate 1. Never commit real val
 ## Staging
 
 Mirror production names with staging values. See `STAGING.md`.
+
+**Required for staging stranger tests:** set `AEGIS_ENV=staging` and a receipt signing key (`AEGIS_RECEIPT_KMS_KEY_ID` or `AEGIS_RECEIPT_SIGNING_KEY_B64` + `AEGIS_RECEIPT_KEY_ID`). Without the key, `/ready` is not ready and the altered-payment scenario fails closed. Keep email off unless `AEGIS_EMAIL_ENABLED=1`.

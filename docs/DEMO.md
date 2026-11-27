@@ -59,10 +59,13 @@ pnpm pilot:wipe-tenant -- --slug demo-bank --confirm demo-bank
 
 See `docs/DEPLOY_PRODUCTION.md` and `docs/DEMO_RUNBOOK.md`.
 
-## Escalation (2 minutes)
+## Escalation (default 30 minutes)
 
-Held-loan rules carry `escalate_after_ms` (e.g. 120_000). Escalation uses the **real clock**.
-Prove with `pnpm demo:prove-escalation-2min` against a running normal API (no time travel).
+When a hold sits past `escalate_after_ms`, Aegis raises `required_role` to Head of Compliance
+so a stuck case is not left only with the original band. Demo Bank default is **30 minutes**
+(`DEMO_TENANT_ESCALATE_AFTER_MS`, default `1800000`). Escalation uses the **real clock**.
+Short proof: start the API with `DEMO_TENANT_ESCALATE_AFTER_MS=120000`, then
+`pnpm demo:prove-escalation-2min`.
 
 ## Signing keys (seal vs receipt)
 

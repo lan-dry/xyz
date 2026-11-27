@@ -2,9 +2,17 @@
 
 Hand this to someone who has never used Salanor.
 
+## Where to run it
+
+| Environment | Request-access entry | Console | Ops approve |
+|-------------|----------------------|---------|-------------|
+| **Staging (preferred)** | No staging marketing site. POST to `https://staging-api.salanor.com/v1/public/access-request`, or run marketing locally with `AEGIS_API_URL=https://staging-api.salanor.com` and open `/request-access`. | `https://staging-app.salanor.com` | Staging Platform Ops (not production `ops.salanor.com`) |
+| **Local** | `http://localhost:3001/request-access` with local API | `http://localhost:3000` | `http://localhost:3003` |
+| **Production www** | `https://www.salanor.com/request-access` only after marketing Vercel has `AEGIS_API_URL` → production API. Do **not** use this for the stranger test. | — | — |
+
 ## What to give them
 
-- Link to request-access form (`POST /v1/public/access-request` UI when published, or Ops-created invite)
+- Staging: the staging request path above (or a local `/request-access` pointed at staging API), then the invite URL after Ops approve
 - Work email they control
 - Laptop with Chrome
 

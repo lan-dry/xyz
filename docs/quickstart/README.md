@@ -6,6 +6,7 @@ End: you **verified an evidence bundle**.
 | Guide | Path |
 |-------|------|
 | curl | [curl.md](./curl.md) |
+| PowerShell | [powershell.md](./powershell.md) |
 | TypeScript SDK | [typescript.md](./typescript.md) |
 | Python | [python.md](./python.md) |
 | Connector (Docker) | [connector-docker.md](./connector-docker.md) |
