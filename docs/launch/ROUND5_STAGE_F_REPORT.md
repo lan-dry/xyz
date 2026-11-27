@@ -71,6 +71,7 @@ Track as: **“Full browser stranger path (Stage E follow-up)”** — keep `lau
 ### Commits (`origin/staging..HEAD`)
 
 ```
+698adf7 Sync Stage F report commit count after hygiene fix.
 9429380 Fix Stage F report commit hash line in hygiene footer.
 a3e608e Finalize Stage F report with PR URL.
 f6f6437 Sync Stage F report commit count after hygiene fix.
@@ -84,7 +85,7 @@ a8de2c8 Fail closed when decision seals cannot be produced.
 f8bf425 Document Round 5 launch readiness for staging sell gate.
 ```
 
-**Commit count:** 11
+**Commit count:** 12
 
 ### Pull request
 
