@@ -65,7 +65,39 @@ Track as: **“Full browser stranger path (Stage E follow-up)”** — keep `lau
 
 ## Stage F. Commit hygiene
 
-See remainder of this file after commits / PR (updated when push completes).
+**Branch:** `feature/round5-gate1` (pushed to `origin`)  
+**Base for merge:** `staging` (not `main`)
+
+### Commits (`origin/staging..HEAD`)
+
+```
+f8bf425 Document Round 5 launch readiness for staging sell gate.
+a8de2c8 Fail closed when decision seals cannot be produced.
+e9d3d8b Align console, marketing, and ops UI with Gate 1 sandbox story.
+9baef05 Add demo-fresh, daycheck, and runbook v2 beats for Round 5.
+9b2cd94 Attach Round 5 stranger gate artifacts and runbook screens.
+18420a7 Add Round 5 staging migrate helpers and release-staging checks.
+ Close Round 5 Stage F report with branch log and founder stop. and release-staging checks.
+```
+
+**Commit count:** 7
+
+### Pull request
+
+- **URL:** Create PR manually (CLI not authenticated in this environment):  
+  https://github.com/salanor-ltd/salanor/compare/staging...feature/round5-gate1?expand=1  
+- **Suggested title:** Round 5 Gate 1: seal fail-closed, sandbox self-serve, stranger evidence (Stage F)  
+- **Suggested base / head:** `staging` ← `feature/round5-gate1`
+
+### Intentionally not committed
+
+`.tools/`, `.data/`, `tmp/`, `node_modules/`, TEST_PACK bank-restart dumps, timestamped stranger/bundle JSON churn, `docs/provenance/_raw` debug scratch, `tools/bank-simulator/.bank-simulator-stage1b/`.
+
+### Founder stop
+
+Round 5 A–E evidence is on this branch; review PR + `READY_TO_SELL.md`, then approve merge to `staging`. No merge to `main` in this stage.
+
+---
 
 ## READY_TO_SELL
 
