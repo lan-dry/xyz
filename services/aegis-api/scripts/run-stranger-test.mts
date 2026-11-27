@@ -37,6 +37,17 @@ if (!process.env.AEGIS_BRIDGE_MASTER_KEY?.trim()) {
   process.env.AEGIS_BRIDGE_MASTER_KEY = "launch-stranger-bridge-key";
 }
 
+const STRANGER_RECEIPT_SEED_B64 =
+  "mqUA8ONIg7SN0gL8luCakqehaIzp8Lys6ZHMjAoBx/M=";
+const { isReceiptSigningConfigured, resolveReceiptSigning } = await import(
+  "../src/crypto/receipt-signing.js"
+);
+const { publishReceiptSigningKey } = await import("../src/repo/receipt-keys.js");
+if (!isReceiptSigningConfigured()) {
+  process.env.AEGIS_RECEIPT_SIGNING_KEY_B64 = STRANGER_RECEIPT_SEED_B64;
+  process.env.AEGIS_RECEIPT_KEY_ID = "receipt_quality_gate";
+}
+
 const { createApp } = await import("../src/app.js");
 const { getPool, closePool } = await import("../src/db/pool.js");
 
@@ -49,6 +60,13 @@ function record(step: string, ok: boolean, detail?: unknown) {
   steps.push({ step, ok, detail });
   console.log(`${ok ? "OK" : "FAIL"}  ${step}`);
   if (!ok) {
+    const detailText =
+      detail === undefined
+        ? ""
+        : typeof detail === "string"
+          ? detail
+          : JSON.stringify(detail, null, 2);
+    console.error(detailText?.slice(0, 2000) ?? detail);
     writeArtifact(false);
     process.exit(1);
   }
@@ -75,6 +93,8 @@ function writeArtifact(ok: boolean) {
 }
 
 const pool = getPool();
+const receiptSigning = await resolveReceiptSigning();
+await publishReceiptSigningKey(pool, receiptSigning);
 const app = createApp();
 
 const workEmail = `stranger.${Date.now()}@example-bank.test`;

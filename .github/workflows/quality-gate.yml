@@ -28,6 +28,9 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/salanor_test
       AEGIS_BRIDGE_MASTER_KEY: quality-gate-encryption-key
       PLATFORM_BOOTSTRAP_SECRET: quality-gate-platform-secret
+      # Test-only ed25519 seed (same 32-byte material as DEV_SIGNING_PRIVATE_KEY_B64 in tests).
+      AEGIS_RECEIPT_SIGNING_KEY_B64: mqUA8ONIg7SN0gL8luCakqehaIzp8Lys6ZHMjAoBx/M=
+      AEGIS_RECEIPT_KEY_ID: receipt_quality_gate
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v4
