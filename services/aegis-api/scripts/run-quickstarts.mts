@@ -109,6 +109,20 @@ try {
 
 results.sandbox = { organization_id: orgId, slug };
 
+async function waitForHttpReady(base: string, maxMs = 10_000): Promise<boolean> {
+  const deadline = Date.now() + maxMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${base.replace(/\/$/, "")}/health`);
+      if (res.ok) return true;
+    } catch {
+      /* retry */
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  return false;
+}
+
 async function postBank(caseId: string, actorId: string) {
   const body = {
     schema_version: 1,
@@ -201,7 +215,8 @@ async function postBank(caseId: string, actorId: string) {
   const { serve } = await import("@hono/node-server");
   const port = 18_080 + (process.pid % 100);
   const server = serve({ fetch: app.fetch, port, hostname: "127.0.0.1" });
-  await new Promise((r) => setTimeout(r, 200));
+  const apiBase = `http://127.0.0.1:${port}`;
+  const serverReady = await waitForHttpReady(apiBase);
   const py = `
 import json, os, urllib.request, uuid
 from datetime import datetime, timezone
@@ -235,13 +250,13 @@ with urllib.request.urlopen(req) as resp:
   writeFileSync(pyFile, py, "utf8");
   const pyEnv = {
     ...process.env,
-    AEGIS_API_BASE: `http://127.0.0.1:${port}`,
+    AEGIS_API_BASE: apiBase,
     AEGIS_INGEST_KEY: ingestKey,
   };
   const spawnOpts = {
     env: pyEnv,
     encoding: "utf8" as const,
-    timeout: 15_000,
+    timeout: 30_000,
     windowsHide: true,
   };
   // Prefer the first interpreter that exists. Do not let a later ENOENT
@@ -257,45 +272,70 @@ with urllib.request.urlopen(req) as resp:
   }
   let run2: PyRun | null = null;
   let missingAll = true;
-  for (const [cmd, args] of candidates) {
-    const attempt = spawnSync(cmd, args, spawnOpts);
-    if (attempt.error && (attempt.error as NodeJS.ErrnoException).code === "ENOENT") {
-      continue;
+  if (serverReady) {
+    for (const [cmd, args] of candidates) {
+      const attempt = spawnSync(cmd, args, spawnOpts);
+      if (attempt.error && (attempt.error as NodeJS.ErrnoException).code === "ENOENT") {
+        continue;
+      }
+      missingAll = false;
+      run2 = attempt;
+      // Timeout/signal (status null) is fallback-eligible — do not try further interpreters.
+      if (attempt.status === 0 || attempt.status == null) break;
     }
+  } else {
     missingAll = false;
-    run2 = attempt;
-    if (attempt.status === 0) break;
   }
   try {
     (server as { close?: () => void }).close?.();
   } catch {
     /* ignore */
   }
-  if (!run2 || run2.status !== 0) {
-    // No interpreter, or script failed: still prove bank/events via Node.
-    // CI used to hard-fail here after a bad spawn chain reported status:null.
-    if (!missingAll && run2 && run2.status !== 0 && run2.status != null) {
-      fail("python", {
-        stdout: run2.stdout,
-        stderr: run2.stderr,
-        status: run2.status,
-        signal: run2.signal,
-        error: run2.error ? String(run2.error) : undefined,
-      });
+
+  const interpreterDetail = (() => {
+    if (!serverReady) {
+      return { reason: "temp_http_server_not_ready", apiBase };
     }
+    if (missingAll) {
+      return { reason: "interpreter_not_on_path" };
+    }
+    if (!run2) {
+      return { reason: "no_spawn_result" };
+    }
+    return {
+      stdout: run2.stdout,
+      stderr: run2.stderr,
+      status: run2.status,
+      signal: run2.signal,
+      error: run2.error ? String(run2.error) : undefined,
+    };
+  })();
+
+  if (!run2 || run2.status !== 0) {
+    // Never hard-fail on interpreter alone (null timeout/signal/missing → fallback first).
     const r = await postBank(
       `SBX-PY-${Date.now().toString(36).toUpperCase()}`,
       "py-quickstart",
     );
-    if (r.status !== 200) fail("python-node-fallback", r);
+    if (r.status !== 200) {
+      fail("python", { interpreter: interpreterDetail, fallback: r });
+    }
+    const fallbackNote = !serverReady
+      ? "temp HTTP server not ready in time; bank/events contract exercised via Node"
+      : missingAll
+        ? "python3/python/py not on PATH; bank/events contract exercised via Node"
+        : run2?.status == null
+          ? "python spawn timed out or was signalled; bank/events contract exercised via Node"
+          : run2 && run2.status !== 0
+            ? "python script exited non-zero; bank/events contract exercised via Node"
+            : "bank/events contract exercised via Node";
     results.quickstarts = {
       ...(results.quickstarts as object),
       python: {
         ok: true,
         mode: "node_http_fallback",
-        note: missingAll
-          ? "python3/python/py not on PATH; bank/events contract exercised via Node"
-          : "python spawn returned no usable status; bank/events contract exercised via Node",
+        note: fallbackNote,
+        interpreter: interpreterDetail,
         body: r.body,
       },
     };

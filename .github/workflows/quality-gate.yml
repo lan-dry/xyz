@@ -91,6 +91,10 @@ jobs:
       - name: Install Playwright Chromium (stranger HTTP request API)
         run: pnpm exec playwright install --with-deps chromium
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Gate 1 quickstarts (fresh sandbox)
         run: pnpm launch:quickstarts
 
