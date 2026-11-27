@@ -78,9 +78,10 @@ e9d3d8b Align console, marketing, and ops UI with Gate 1 sandbox story.
 9b2cd94 Attach Round 5 stranger gate artifacts and runbook screens.
 18420a7 Add Round 5 staging migrate helpers and release-staging checks.
 baebd98 Close Round 5 Stage F report with branch log and founder stop.
+173a65b Fix Stage F report commit hash line in hygiene footer.
 ```
 
-**Commit count:** 7
+**Commit count:** 8
 
 ### Pull request
 
