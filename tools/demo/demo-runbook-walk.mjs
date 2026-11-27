@@ -411,7 +411,8 @@ try {
   }
   if (stop?.trace_id) await shot(head, "case-hard-stop-released", `/aegis/traces/${stop.trace_id}`);
 
-  // Edge stories (runbook §11); escalation_time_limit here is simulated — real 2-min is prove-escalation-2min
+  // Edge stories (runbook §11); escalation_time_limit here is simulated —
+  // real timer proof: DEMO_TENANT_ESCALATE_AFTER_MS=120000 + demo:prove-escalation-2min
   for (const id of [
     "payment_callback_unverified",
     "escalation_time_limit",

@@ -3,7 +3,8 @@
  *
  * Idempotent. Creates (or reuses) the hosted "Demo Bank" tenant through the platform
  * provisioning API, flagged is_demo, then: 4 agents + signing bridge, an ingest key,
- * the banking pack (held loan rules escalate after 2 minutes), and invitations for the
+ * the banking pack (held loan rules escalate after DEMO_TENANT_ESCALATE_AFTER_MS,
+ * default 30 minutes), and invitations for the
  * six personas and the deputy. Personas with a password in the tenant file are attached
  * idempotently (account created or existing account re-joined after a wipe). Email-only
  * personas still get an invitation. Bank roles are assigned for active members.
@@ -216,12 +217,13 @@ async function ensurePack(session: ConsoleSession): Promise<void> {
     method: "POST",
     body: { force: args.has("--force-pack") },
   });
+  const afterMin = res.data.escalate_after_ms / 60_000;
   if (res.data.already_applied) {
-    log("Banking pack already active with the 2-minute escalation window.");
+    log(`Banking pack already active (escalation window ${afterMin} min).`);
   } else {
     log(
       `Banking pack applied. Held rules ${(res.data.escalation_rules ?? []).join(", ")} escalate after ${
-        res.data.escalate_after_ms / 60_000
+        afterMin
       } min to ${res.data.escalate_to_role}.`,
     );
   }

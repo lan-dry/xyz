@@ -1,0 +1,122 @@
+﻿{
+    "ok":  true,
+    "story_id":  "loan_within_limit",
+    "expected":  "allow",
+    "expect_detail":  "Allowed automatically by rule AUTH-RL-1. No human approval needed.",
+    "resolver":  null,
+    "case_id":  "SIM-D8941BA501",
+    "trace_id":  "tr_sim_d8941ba501",
+    "outcome":  "allow",
+    "console_url":  "http://localhost:3000/aegis/traces/tr_sim_d8941ba501",
+    "plain_summary":  "Loan disbursement of RWF 1,200,000 was allowed automatically under rule AUTH-RL-1 Â· Within officer limit. No human approval was needed. Policy v3.",
+    "matched_rules":  [
+                          {
+                              "rule_id":  "pol_pack_demo_banking_e685f5de_AUTH-RL-1",
+                              "policy_id":  "pol_pack_demo_banking_e685f5de",
+                              "decision":  "allow"
+                          },
+                          {
+                              "rule_id":  "AUTH-RL-1",
+                              "policy_id":  "pol_pack_demo_banking_e685f5de",
+                              "decision":  "allow"
+                          }
+                      ],
+    "approval_id":  null,
+    "sealed":  true,
+    "action":  {
+                   "amount":  1200000,
+                   "currency":  "RWF"
+               },
+    "target_grade":  "G2",
+    "can_disburse":  true,
+    "steps":  [
+                  "LOS Connector â signed source-events (G1).",
+                  "Governed intake: allow (source-signed)",
+                  "Auto-allowed: core ledger may disburse after Aegis execution/permit.",
+                  "Target evidence grade for this story: G2."
+              ],
+    "requests":  [
+                     {
+                         "method":  "POST",
+                         "endpoint":  "http://127.0.0.1:8088/v1/aegis/source-events",
+                         "via":  "aegis-connector",
+                         "source_id":  "src_los",
+                         "key_id":  "k_los_2026_01_mwn5jeo7",
+                         "headers":  {
+                                         "Authorization":  "Bearer aegis_â¦****",
+                                         "Content-Type":  "application/json"
+                                     },
+                         "payload":  {
+                                         "schema_version":  1,
+                                         "case_id":  "SIM-D8941BA501",
+                                         "idempotency_key":  "706926f6-b3d7-4eaa-bae9-8b2717c2beae",
+                                         "event_type":  "loan_decision",
+                                         "product":  "retail_loan",
+                                         "emitted_at":  "2026-11-19T06:11:31.379Z",
+                                         "actor":  {
+                                                       "type":  "system",
+                                                       "id":  "credit-decision"
+                                                   },
+                                         "attributes":  {
+                                                            "requester_email":  "officer@demo.test",
+                                                            "requester_name":  "Patience Ingabire",
+                                                            "requester_role":  "credit_officer",
+                                                            "officer_id":  "OFF-1042",
+                                                            "system_account":  "core-banking",
+                                                            "amount":  1200000,
+                                                            "currency":  "RWF",
+                                                            "applicant_name":  "Uwase Aline",
+                                                            "branch":  "Kigali - Nyarugenge",
+                                                            "loan_purpose":  "School fees bridge loan"
+                                                        },
+                                         "trace_id":  "tr_sim_d8941ba501"
+                                     },
+                         "response":  {
+                                          "status":  200,
+                                          "body":  {
+                                                       "case_id":  "SIM-D8941BA501",
+                                                       "decision_id":  "dec_e80c4fd834844957",
+                                                       "receipt_id":  "rcpt_eb901d7e2c2c48ac",
+                                                       "outcome":  "allow",
+                                                       "mode":  "enforce",
+                                                       "matched_rules":  [
+                                                                             {
+                                                                                 "rule_id":  "pol_pack_demo_banking_e685f5de_AUTH-RL-1",
+                                                                                 "policy_id":  "pol_pack_demo_banking_e685f5de",
+                                                                                 "decision":  "allow"
+                                                                             },
+                                                                             {
+                                                                                 "rule_id":  "AUTH-RL-1",
+                                                                                 "policy_id":  "pol_pack_demo_banking_e685f5de",
+                                                                                 "decision":  "allow"
+                                                                             }
+                                                                         ],
+                                                       "decision_basis":  {
+                                                                              "outcome":  "allow",
+                                                                              "decided_by_rule_id":  "pol_pack_demo_banking_e685f5de_AUTH-RL-1",
+                                                                              "explanation":  "Allowed under rule pol_pack_demo_banking_e685f5de_AUTH-RL-1. No human approval was needed.",
+                                                                              "matched":  [
+                                                                                              "@{rule_id=pol_pack_demo_banking_e685f5de_AUTH-RL-1; policy_id=pol_pack_demo_banking_e685f5de; decision=allow; effect=allow}",
+                                                                                              "@{rule_id=AUTH-RL-1; policy_id=pol_pack_demo_banking_e685f5de; decision=allow; effect=allow}"
+                                                                                          ]
+                                                                          },
+                                                       "plain_summary":  "Loan disbursement of RWF 1,200,000 was allowed automatically under rule AUTH-RL-1 Â· Within officer limit. No human approval was needed. Policy v3.",
+                                                       "policy":  {
+                                                                      "policy_id":  "pol_pack_demo_banking_e685f5de",
+                                                                      "version":  3,
+                                                                      "content_hash":  "bf8fd903507e4839c3a314f4f309e3c8d3b06c10029fdb7b581ac2d6c642f914"
+                                                                  },
+                                                       "approval":  null,
+                                                       "event_id":  "evt_8bea3991820c42b78d662a32",
+                                                       "event_hash":  "7b8ce955273548ab42ff97d71100777d23b73a3189e29f3b02f0effc6b8ed35d",
+                                                       "sequence_num":  1,
+                                                       "flags":  {
+                                                                     "evidence_status":  "ok"
+                                                                 },
+                                                       "source_signed":  true,
+                                                       "evidence_grade":  "G1"
+                                                   }
+                                      }
+                     }
+                 ]
+}

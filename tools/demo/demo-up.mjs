@@ -779,7 +779,7 @@ Local Demo Bank is up (normal API, real timers, no demo mode)
   Console: ${consoleOrigin}/aegis
   Org:     Demo Bank  (${orgId || "see provision output above"})
   Witness: batching every ${Number(process.env.WITNESS_INTERVAL_MS) / 1000}s
-  Held loan cases escalate after 2 REAL minutes (tenant configuration).
+  Held loan cases escalate after the configured real window (default 30 minutes; DEMO_TENANT_ESCALATE_AFTER_MS).
 
 Sign in with the personas below. Password is in ${TENANT_FILE}
   (${passwordReused ? "reused from the existing tenant file" : "generated for this local stack"}; gitignored, loopback only)

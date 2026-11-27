@@ -1,0 +1,7 @@
+
+  Simulated core banking system on http://127.0.0.1:4011
+  Login:      none (loopback only)
+  Aegis API:  http://127.0.0.1:8088
+  Console:    http://localhost:3000
+  Status:     Connected to 0664b1af-28de-484e-815a-e7fca8c6d831 · no agent set [env]
+

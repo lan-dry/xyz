@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 /**
- * Real-timer escalation proof (demo tenant 2-minute window).
+ * Real-timer escalation proof for Demo Bank.
+ *
+ * Demo Bank default escalation is **30 minutes** (`DEMO_TENANT_ESCALATE_AFTER_MS`,
+ * default 1800000). For a short proof, start aegis-api with
+ * `DEMO_TENANT_ESCALATE_AFTER_MS=120000` (and re-apply demo pack / create a fresh
+ * hold), then set `ESCALATION_WAIT_MS` slightly above that window.
+ *
  * Creates a held approval via the standalone simulator, waits the real window,
  * then triggers expire+escalate via the console approvals list and prints the
  * approval metadata / linked receipt evidence.
@@ -45,7 +51,12 @@ const apiBase = (
 ).replace(/\/+$/, "");
 const simUrl = (process.env.BANK_SIMULATOR_URL || "http://127.0.0.1:4000").replace(/\/+$/, "");
 const simPass = process.env.BANK_SIMULATOR_PASS?.trim() || "";
-const waitMs = Number(process.env.ESCALATION_WAIT_MS || 2 * 60_000 + 15_000);
+const configuredMs = Number(
+  process.env.DEMO_TENANT_ESCALATE_AFTER_MS || 30 * 60_000,
+);
+const waitMs = Number(
+  process.env.ESCALATION_WAIT_MS || configuredMs + 15_000,
+);
 const ingestKey =
   process.env.AEGIS_INGEST_KEY?.trim() ||
   process.env.DEMO_BANK_INGEST_KEY?.trim() ||

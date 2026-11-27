@@ -241,9 +241,9 @@ export const STORIES = [
     title: "Escalation after the time limit",
     expect: "hold",
     expect_detail:
-      "Held for a Credit Manager. If nobody decides within 2 minutes (configuration on this tenant's held loan rules) it escalates to the Head of Compliance.",
+      "Held for a Credit Manager. If nobody decides within the configured window (default 30 minutes on Demo Bank; override DEMO_TENANT_ESCALATE_AFTER_MS) it escalates to the Head of Compliance.",
     blurb:
-      "RWF 18,000,000 loan. Send it, then leave it. After 2 real minutes the approval escalates. Open the Approvals page to see it move.",
+      "RWF 18,000,000 loan. Send it, then leave it. After the configured real-time window the approval escalates. Open the Approvals page to see it move.",
     event_type: "loan_decision",
     product: "retail_loan",
     agent_slug: "credit-decision",

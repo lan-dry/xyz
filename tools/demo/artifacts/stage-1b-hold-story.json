@@ -1,0 +1,146 @@
+﻿{
+    "ok":  true,
+    "story_id":  "loan_needs_manager",
+    "expected":  "hold",
+    "expect_detail":  "Held for a Credit Manager. The officer cannot approve it; the manager can, with a reason. Approve + token confirm + reconcile â G2.",
+    "resolver":  "Credit Manager",
+    "case_id":  "SIM-6A1A52A441",
+    "trace_id":  "tr_sim_6a1a52a441",
+    "outcome":  "hold",
+    "console_url":  "http://localhost:3000/aegis/traces/tr_sim_6a1a52a441",
+    "plain_summary":  "Loan disbursement of RWF 18,000,000 was held because rule AUTH-RL-2 Â· Above officer limit requires a Credit Manager. Policy v3.",
+    "matched_rules":  [
+                          {
+                              "rule_id":  "AUTH-RL-2",
+                              "policy_id":  "pol_pack_demo_banking_e685f5de",
+                              "decision":  "allow_with_obligation"
+                          }
+                      ],
+    "approval_id":  "apr_7d0cf8a0d548491d",
+    "sealed":  true,
+    "action":  {
+                   "amount":  18000000,
+                   "currency":  "RWF"
+               },
+    "target_grade":  "G2",
+    "can_disburse":  true,
+    "steps":  [
+                  "LOS Connector â signed source-events (G1).",
+                  "Governed intake: hold (source-signed)",
+                  "Approval requested: approve in the console, then disburse via the core ledger (permit gate).",
+                  "Target evidence grade for this story: G2."
+              ],
+    "requests":  [
+                     {
+                         "method":  "POST",
+                         "endpoint":  "http://127.0.0.1:8088/v1/aegis/source-events",
+                         "via":  "aegis-connector",
+                         "source_id":  "src_los",
+                         "key_id":  "k_los_2026_01_mwn5jeo7",
+                         "headers":  {
+                                         "Authorization":  "Bearer aegis_â¦****",
+                                         "Content-Type":  "application/json"
+                                     },
+                         "payload":  {
+                                         "schema_version":  1,
+                                         "case_id":  "SIM-6A1A52A441",
+                                         "idempotency_key":  "d956a00c-5e32-487f-a510-ae59c0f912fc",
+                                         "event_type":  "loan_decision",
+                                         "product":  "retail_loan",
+                                         "emitted_at":  "2026-11-19T06:11:45.842Z",
+                                         "actor":  {
+                                                       "type":  "system",
+                                                       "id":  "credit-decision"
+                                                   },
+                                         "attributes":  {
+                                                            "requester_email":  "officer@demo.test",
+                                                            "requester_name":  "Patience Ingabire",
+                                                            "requester_role":  "credit_officer",
+                                                            "officer_id":  "OFF-1042",
+                                                            "system_account":  "core-banking",
+                                                            "amount":  18000000,
+                                                            "currency":  "RWF",
+                                                            "applicant_name":  "Mukamana Divine",
+                                                            "branch":  "Rubavu",
+                                                            "loan_purpose":  "Dairy cooperative equipment"
+                                                        },
+                                         "trace_id":  "tr_sim_6a1a52a441"
+                                     },
+                         "response":  {
+                                          "status":  200,
+                                          "body":  {
+                                                       "case_id":  "SIM-6A1A52A441",
+                                                       "decision_id":  "dec_63796da2a1e54a5d",
+                                                       "receipt_id":  "rcpt_df59f4a24dfc4ea3",
+                                                       "outcome":  "hold",
+                                                       "mode":  "enforce",
+                                                       "matched_rules":  [
+                                                                             {
+                                                                                 "rule_id":  "AUTH-RL-2",
+                                                                                 "policy_id":  "pol_pack_demo_banking_e685f5de",
+                                                                                 "decision":  "allow_with_obligation"
+                                                                             }
+                                                                         ],
+                                                       "decision_basis":  {
+                                                                              "outcome":  "hold",
+                                                                              "decided_by_rule_id":  "AUTH-RL-2",
+                                                                              "explanation":  "Held because rule AUTH-RL-2 requires human approval.",
+                                                                              "matched":  [
+                                                                                              {
+                                                                                                  "rule_id":  "AUTH-RL-2",
+                                                                                                  "policy_id":  "pol_pack_demo_banking_e685f5de",
+                                                                                                  "decision":  "allow_with_obligation",
+                                                                                                  "effect":  "hold",
+                                                                                                  "note":  "requires human approval"
+                                                                                              }
+                                                                                          ]
+                                                                          },
+                                                       "plain_summary":  "Loan disbursement of RWF 18,000,000 was held because rule AUTH-RL-2 Â· Above officer limit requires a Credit Manager. Policy v3.",
+                                                       "policy":  {
+                                                                      "policy_id":  "pol_pack_demo_banking_e685f5de",
+                                                                      "version":  3,
+                                                                      "content_hash":  "bf8fd903507e4839c3a314f4f309e3c8d3b06c10029fdb7b581ac2d6c642f914"
+                                                                  },
+                                                       "approval":  {
+                                                                        "required_roles":  [
+                                                                                               "credit_manager"
+                                                                                           ],
+                                                                        "approval_id":  null
+                                                                    },
+                                                       "event_id":  "evt_ef3e0bca2c764b0fb68457c0",
+                                                       "event_hash":  "0b89480b9a49078f3013ada92a958a93e41425414a5b0d737a7cabfd0da4455a",
+                                                       "sequence_num":  2,
+                                                       "flags":  {
+                                                                     "evidence_status":  "ok"
+                                                                 },
+                                                       "source_signed":  true,
+                                                       "evidence_grade":  "G1"
+                                                   }
+                                      }
+                     },
+                     {
+                         "method":  "POST",
+                         "endpoint":  "http://127.0.0.1:8088/v1/aegis/approvals/request",
+                         "headers":  {
+                                         "Authorization":  "Bearer aegis_â¦****",
+                                         "Content-Type":  "application/json"
+                                     },
+                         "payload":  {
+                                         "organization_id":  "0664b1af-28de-484e-815a-e7fca8c6d831",
+                                         "event_id":  "evt_ef3e0bca2c764b0fb68457c0",
+                                         "trace_id":  "tr_sim_6a1a52a441",
+                                         "tool_name":  "governed.action",
+                                         "deferred":  {
+                                                          "url":  "http://127.0.0.1:4011/core/loans/disburse-resume",
+                                                          "method":  "POST"
+                                                      }
+                                     },
+                         "response":  {
+                                          "status":  201,
+                                          "body":  {
+                                                       "approval_id":  "apr_7d0cf8a0d548491d"
+                                                   }
+                                      }
+                     }
+                 ]
+}
