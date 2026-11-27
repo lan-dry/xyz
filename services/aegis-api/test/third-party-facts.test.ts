@@ -28,6 +28,13 @@ import {
   applyIntegrationFixture,
   INTEGRATION_ORG_A,
 } from "./integration-fixture.js";
+import { ensureDevBridgeKey, ensureDevSigningKey } from "./helpers.js";
+
+const AGENT = "agent-dev-01";
+const KEY = "key-dev-01";
+const privateKeyB64 =
+  process.env.DEV_SIGNING_PRIVATE_KEY_B64 ??
+  "mqUA8ONIg7SN0gL8luCakqehaIzp8Lys6ZHMjAoBx/M=";
 import { buildCaseProvenance } from "../src/sources/provenance.js";
 
 const describeIfDb = process.env.DATABASE_URL ? describe : describe.skip;
@@ -91,6 +98,8 @@ describeIfDb("third-party signed facts (Stage 7)", () => {
     await migrateUp();
     const pool = getPool();
     await applyIntegrationFixture(pool);
+    await ensureDevSigningKey(pool, privateKeyB64, KEY, AGENT, ORG);
+    await ensureDevBridgeKey(pool, privateKeyB64, KEY, AGENT, ORG);
 
     const bureau = await generateKeyPair();
     bureauPrivateB64 = bureau.privateKeyB64;
@@ -237,6 +246,7 @@ describeIfDb("third-party signed facts (Stage 7)", () => {
         event_type: "loan_decision",
         product: "retail_loan",
         emitted_at: "2026-11-18T10:00:00.000Z",
+        agent_id: AGENT,
         attributes: {
           amount: 500_000,
           currency: "RWF",

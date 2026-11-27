@@ -37,6 +37,8 @@ paths = [
   '''(^|[/\\])\.nx([/\\]|$)''',
   '''(^|[/\\])dist([/\\]|$)''',
   '''\.tools[/\\]gitleaks[/\\]''',
+  '''docs[/\\]launch[/\\]_raw[/\\]''',
+  '''tools[/\\]demo[/\\]artifacts[/\\]''',
 ]
 regexes = [
   '''__SET_LOCAL_PASSWORD__''',

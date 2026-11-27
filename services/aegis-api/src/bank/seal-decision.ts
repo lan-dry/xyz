@@ -100,9 +100,16 @@ export async function resolveAgentIdForSeal(
       [organizationId, rawSlug],
     );
     if (bySlug.rows[0]?.agent_id) return bySlug.rows[0].agent_id;
+    const byAgentId = await client.query<{ agent_id: string }>(
+      `SELECT agent_id FROM agent
+        WHERE organization_id = $1 AND agent_id = $2 AND active = true
+        LIMIT 1`,
+      [organizationId, rawSlug],
+    );
+    if (byAgentId.rows[0]?.agent_id) return byAgentId.rows[0].agent_id;
     throw new SealAgentRequiredError(
-      `No active agent with slug "${rawSlug}" in this organisation. ` +
-        `Send actor.id / agent_id as an agt_… id, or create the agent and Workflow Bridge key first.`,
+      `No active agent with slug or id "${rawSlug}" in this organisation. ` +
+        `Send actor.id / agent_id as an agt_… id, a known slug, or an existing agent id; create the agent and Workflow Bridge key first.`,
     );
   }
 

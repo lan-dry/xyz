@@ -22,6 +22,7 @@ import {
 import { handleBankEvent } from "../bank/handle-event.js";
 import type { BankDecisionResponse } from "../bank/types.js";
 import { BankValidationError, parseBankEvent } from "../bank/validate.js";
+import { SealAgentRequiredError } from "../bank/seal-decision.js";
 import { getPool } from "../db/pool.js";
 import { SOURCE_SIGNED_GRADE } from "../sources/grade.js";
 import { getSource } from "../sources/registry.js";
@@ -246,6 +247,16 @@ export async function ingestSignedEnvelope(
   } catch (err) {
     if (err instanceof BankValidationError) {
       return c.json(err.body, 400);
+    }
+    if (err instanceof SealAgentRequiredError) {
+      return c.json(
+        {
+          error: "seal_agent_required",
+          code: err.code,
+          message: err.message,
+        },
+        400,
+      );
     }
     throw err;
   } finally {

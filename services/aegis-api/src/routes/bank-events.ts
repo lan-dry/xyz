@@ -8,6 +8,7 @@ import {
 } from "@salanor/platform-auth";
 import { resolveIngestKey } from "../auth/ingest-key.js";
 import { handleBankEvent } from "../bank/handle-event.js";
+import { SealAgentRequiredError } from "../bank/seal-decision.js";
 import { BankValidationError, parseBankEvent } from "../bank/validate.js";
 import { getPool } from "../db/pool.js";
 import { enforceOrgIngestControls } from "../limits/tenant-limits.js";
@@ -162,6 +163,16 @@ export async function postBankEvent(c: Context): Promise<Response> {
       return c.json(decision, 200);
     } catch (err) {
       await client.query("ROLLBACK");
+      if (err instanceof SealAgentRequiredError) {
+        return c.json(
+          {
+            error: "seal_agent_required",
+            code: err.code,
+            message: err.message,
+          },
+          400,
+        );
+      }
       throw err;
     }
   } finally {

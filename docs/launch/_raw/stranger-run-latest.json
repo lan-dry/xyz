@@ -42,7 +42,7 @@
           "organization_id": "d1f5878a-5da7-4a8e-8307-e44494128915",
           "slug": "stranger-bank-mwyzcf81-sb-mwyzcfb5",
           "invitation_id": "3f6b7e08-d305-4480-9b38-f1435a5b2a44",
-          "invite_url": "http://localhost:3000/invite?token=PjOtUInoMgS9vpRBn_vI2treBh-TMBC6ueAqem8G5zo",
+          "invite_url": "http://localhost:3000/invite?token=REDACTED_TOKEN",
           "email_delivered": false,
           "message": "Sandbox created. Invite is ready; email was not sent.",
           "invite_error": "Invitation created. Email is off, so share the invite URL."
@@ -682,7 +682,7 @@
               "event_hash": "6e32188c27a7ba29d84be1c56e2c26c5b710c645be89aadb1e8d0a718d33dbb9",
               "sequence_num": 1,
               "prev_event_hash": null,
-              "key_id": "key_600a7c16dc5a492b92072d35",
+              "key_id": "key_REDACTED_PLACEHOLDER",
               "sig_alg": "ed25519",
               "sig_value_b64": "bgW1CST9UQeH0SMfIZxq+mEpTydYnfzvHQ2yThkWheT2ztJc/GKMeFeTIN/JcVu/sFwxJVJ2TtMHe0WEWMdRAQ==",
               "emitted_at_utc": "2026-11-27T12:51:01.571Z",
@@ -1231,7 +1231,7 @@
             "email": "auditor.portal.1795783864590@example-bank.test",
             "expires_at": "2026-12-11T12:51:04.596Z",
             "portal_url": "http://localhost:3000/auditor/40261739d0da77a419edb851e8c6fa211811a47edb16f30c",
-            "token": "40261739d0da77a419edb851e8c6fa211811a47edb16f30c"
+            "token": "REDACTED_TOKEN"
           }
         }
       }
@@ -1246,7 +1246,7 @@
           "email": "auditor.member.1795783864606@example-bank.test",
           "role": "auditor",
           "expires_at": "2026-12-04T12:51:04.622Z",
-          "invite_url": "http://localhost:3000/invite?token=5D3qkqFYtdKer273ayb3Y2iC1TclKxzcAtX54GuD_10",
+          "invite_url": "http://localhost:3000/invite?token=REDACTED_TOKEN",
           "email_delivered": false,
           "warning": "Email could not be sent. Copy the link and share it."
         }

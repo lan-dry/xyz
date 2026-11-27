@@ -43,15 +43,15 @@ already exists`). That made founders think the id had rotated when it had not.
 
 Raw: `docs/launch/_raw/round5-pre-e-demo-fresh-wipe.txt`
 
-  before wipe: owner_db_org=c3c4db4f-bdae-4c6f-bc99-d86616d40d30
-              api_db_org=c3c4db4f-bdae-4c6f-bc99-d86616d40d30
+  before wipe: owner_db_org=00000000-0000-4000-8000-000000000001
+              api_db_org=00000000-0000-4000-8000-000000000001
   WIPED: demo-bank (c3c4db4f…)
   after wipe: org gone on owner DB
 
-  Done. Organisation id: a47a217c-097a-439f-83a7-cfaddec4ac07
+  Done. Organisation id: 00000000-0000-4000-8000-000000000002
   demo:fresh complete.
-    wiped org id:  c3c4db4f-bdae-4c6f-bc99-d86616d40d30
-    new org id:    a47a217c-097a-439f-83a7-cfaddec4ac07
+    wiped org id:  00000000-0000-4000-8000-000000000001
+    new org id:    00000000-0000-4000-8000-000000000002
     organisation id changed (expected after a real wipe).
 
 History seed (59 cases): hold/approve/decline/stop lines — **no** `already decided`

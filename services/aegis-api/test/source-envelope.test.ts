@@ -69,6 +69,7 @@ function businessEvent(): BusinessEvent {
     idempotency_key: randomUUID(),
     event_type: "generic",
     emitted_at: new Date().toISOString(),
+    agent_id: AGENT,
     attributes: { amount: "100.00", currency: "EUR" },
   };
 }
@@ -905,6 +906,7 @@ describeIfDb("source registry + signed envelope ingest (Stage 1)", () => {
       idempotency_key: randomUUID(),
       event_type: "generic",
       emitted_at: new Date().toISOString(),
+      agent_id: AGENT,
       attributes: { amount: "10.00", currency: "EUR" },
     });
 
