@@ -66,6 +66,7 @@ import {
 import { sendAccessRequestRejectionEmail } from "../email/send-access-request-rejection.js";
 import { sendSandboxInviteEmail } from "../email/send-sandbox-invite.js";
 import { getPool } from "../db/pool.js";
+import { loadSandboxStarterPack } from "../lib/load-sandbox-starter-pack.js";
 import {
   listContactLeads,
   updateContactLead,
@@ -1242,9 +1243,7 @@ platformRoutes.post("/access-requests/:requestId/approve", async (c) => {
   const organizationId = org.rows[0]!.organization_id;
   // Seed starter banking pack so held / override / split scenarios behave as named.
   try {
-    const { ensureSandboxStarterPack } = await import(
-      "../../../aegis-api/src/tenants/sandbox-starter-pack.js"
-    );
+    const { ensureSandboxStarterPack } = await loadSandboxStarterPack();
     const client = await getPool().connect();
     try {
       await client.query("BEGIN");

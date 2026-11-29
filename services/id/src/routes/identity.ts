@@ -70,6 +70,7 @@ import {
   resolveOrgTransactionalFromForAccount,
 } from "../email/org-transactional-from.js";
 import { getPool } from "../db/pool.js";
+import { loadSandboxStarterPack } from "../lib/load-sandbox-starter-pack.js";
 import { generateScimBearerToken, hashScimToken } from "./scim.js";
 
 const consoleOrigin = process.env.CONSOLE_ORIGIN ?? "http://localhost:3000";
@@ -192,9 +193,8 @@ identityRoutes.post("/auth/register", async (c) => {
     });
 
     try {
-      const { ensureSandboxStarterPack, ensureSandboxApproverRoles } = await import(
-        "../../../aegis-api/src/tenants/sandbox-starter-pack.js"
-      );
+      const { ensureSandboxStarterPack, ensureSandboxApproverRoles } =
+        await loadSandboxStarterPack();
       await ensureSandboxStarterPack(client, result.organization_id, { force: true });
       await ensureSandboxApproverRoles(client, result.organization_id);
     } catch (packErr) {
@@ -531,9 +531,8 @@ identityRoutes.post("/orgs/create", async (c) => {
     });
 
     try {
-      const { ensureSandboxStarterPack, ensureSandboxApproverRoles } = await import(
-        "../../../aegis-api/src/tenants/sandbox-starter-pack.js"
-      );
+      const { ensureSandboxStarterPack, ensureSandboxApproverRoles } =
+        await loadSandboxStarterPack();
       await ensureSandboxStarterPack(client, created.organization_id, { force: true });
       await ensureSandboxApproverRoles(client, created.organization_id);
     } catch (packErr) {
